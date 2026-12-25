@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#FFF9EF">
   
   <title>SSTI 注入（Python 的 Jinja2 类） · whymm</title>
-  <meta name="description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta name="description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="author" content="whymm">
-  <meta name="keywords" content="Web,周报,SSTI,Jinja2,模板注入,Python,技术笔记">
+  <meta name="keywords" content="周报,Web,SSTI,Jinja2,模板注入,Python,漏洞笔记">
   <link rel="canonical" href="https://whymm.com.cn/2026/12/19/ssti-jinja2/">
   <link rel="alternate" type="application/atom+xml" title="SSTI 注入（Python 的 Jinja2 类） · whymm" href="/atom.xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="SSTI 注入（Python 的 Jinja2 类） · whymm">
-  <meta property="og:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta property="og:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta property="og:site_name" content="whymm">
   <meta property="og:url" content="https://whymm.com.cn/2026/12/19/ssti-jinja2/">
   <meta property="og:locale" content="zh_CN">
@@ -23,11 +23,11 @@
   <meta property="og:image:alt" content="SSTI 注入（Python 的 Jinja2 类） · whymm">
   
   <meta property="article:published_time" content="2026-12-19T09:00:00.000Z">
-  <meta property="article:modified_time" content="2026-12-25T04:41:30.225Z">
+  <meta property="article:modified_time" content="2026-12-25T04:59:12.367Z">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SSTI 注入（Python 的 Jinja2 类） · whymm">
-  <meta name="twitter:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta name="twitter:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFE08A'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%234A3B33' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/main.css">
@@ -108,7 +108,7 @@
         <a href="/">~</a>
         <span>/</span>
         
-        <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/">技术笔记</a>
+        <a href="/categories/%E6%BC%8F%E6%B4%9E%E7%AC%94%E8%AE%B0/">漏洞笔记</a>
         <span>/</span>
         
         <span class="breadcrumb-current">SSTI 注入（Python 的 Jinja2 类）</span>
@@ -138,7 +138,7 @@
         </span>
         
         
-        <a class="chip chip-cat" href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" style="--c: #FFE08A">技术笔记</a>
+        <a class="chip chip-cat" href="/categories/%E6%BC%8F%E6%B4%9E%E7%AC%94%E8%AE%B0/" style="--c: #FFB3A7">漏洞笔记</a>
         
       </div>
     </header>
@@ -349,9 +349,9 @@
         <div class="post-tags">
           <span class="post-tags-label">#</span>
           
-          <a class="chip" href="/tags/Web/">Web</a>
-          
           <a class="chip" href="/tags/%E5%91%A8%E6%8A%A5/">周报</a>
+          
+          <a class="chip" href="/tags/Web/">Web</a>
           
           <a class="chip" href="/tags/SSTI/">SSTI</a>
           

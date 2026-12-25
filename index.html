@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#FFF9EF">
   
   <title>whymm · 知识、工具与有趣的小事</title>
-  <meta name="description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta name="description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="author" content="whymm">
   
   <link rel="canonical" href="https://whymm.com.cn/">
   <link rel="alternate" type="application/atom+xml" title="whymm · 知识、工具与有趣的小事" href="/atom.xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="whymm · 知识、工具与有趣的小事">
-  <meta property="og:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta property="og:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta property="og:site_name" content="whymm">
   <meta property="og:url" content="https://whymm.com.cn/">
   <meta property="og:locale" content="zh_CN">
@@ -24,7 +24,7 @@
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="whymm · 知识、工具与有趣的小事">
-  <meta name="twitter:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
+  <meta name="twitter:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFE08A'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%234A3B33' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/main.css">
@@ -113,8 +113,8 @@
       </div>
       <div class="m-stats">
         <div class="m-stat"><b>7</b><span>篇小笔记</span></div>
-        <div class="m-stat"><b>6</b><span>个话题盒</span></div>
-        <div class="m-stat"><b>23</b><span>枚小标签</span></div>
+        <div class="m-stat"><b>5</b><span>个话题盒</span></div>
+        <div class="m-stat"><b>22</b><span>枚小标签</span></div>
       </div>
     </div>
 
@@ -142,18 +142,18 @@
 </div>
       </div>
       
-      <a class="m-feature" href="/2026/11/22/php-unserialize-pop/">
+      <a class="m-feature" href="/2026/11/16/2026-week1-report/">
         <span class="m-tape m-tape-pink" aria-hidden="true"></span>
         <span class="m-feature-label">最新一篇 ✦ FRESH</span>
         <div class="m-feature-meta">
-          <span class="m-feature-cat">📒 技术笔记</span>
-          <span class="m-feature-date">2026.11.22</span>
+          <span class="m-feature-cat">🐞 漏洞笔记</span>
+          <span class="m-feature-date">2026.11.16</span>
         </div>
-        <h2 class="m-feature-title">PHP 序列化与反序列化（POP 链）</h2>
-        <p class="m-feature-excerpt">这篇文章把 PHP 序列化 / 反序列化的基础、魔术方法、POP 链构造，以及字符串逃逸的加法和减法整理成一条线，最后用两道题走…</p>
+        <h2 class="m-feature-title">2026 级第一周周报：SQL 注入与几种 CTF 题型</h2>
+        <p class="m-feature-excerpt">这一周基本都泡在 SQL 注入里：从最基础的登录绕过，到数字型注入用 UNION 拖库，再到关键词被 WAF 全删之后怎么绕，最…</p>
         <div class="m-feature-foot">
           <span class="m-feature-more">读读看 →</span>
-          <span class="m-feature-time">约 19 分钟</span>
+          <span class="m-feature-time">约 15 分钟</span>
         </div>
       </a>
       
@@ -174,34 +174,21 @@
     <div class="m-topic-grid">
       
       
-<a class="m-topic" href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" style="--c: #FFE08A; --rot: -1.4deg">
+<a class="m-topic" href="/categories/%E6%BC%8F%E6%B4%9E%E7%AC%94%E8%AE%B0/" style="--c: #FFB3A7; --rot: -1.4deg">
   <span class="m-tape m-tape-yellow" aria-hidden="true"></span>
-  <span class="m-topic-emoji" aria-hidden="true">📒</span>
-  <h3 class="m-topic-name">技术笔记</h3>
-  <p class="m-topic-desc">漏洞原理、CTF 题解、学习复盘——那些值得反复回看的内容</p>
+  <span class="m-topic-emoji" aria-hidden="true">🐞</span>
+  <h3 class="m-topic-name">漏洞笔记</h3>
+  <p class="m-topic-desc">漏洞原理、复现与复盘：SQL 注入、SSTI、反序列化、栈溢出……一个个讲明白</p>
   <div class="m-topic-foot">
-    <span class="m-topic-label">认真记下的</span>
+    <span class="m-topic-label">常见漏洞</span>
     <span class="m-topic-count">7 篇</span>
   </div>
 </a>
 
       
       
-<a class="m-topic" href="/categories/" style="--c: #FFB3A7; --rot: 1.1deg">
+<a class="m-topic" href="/categories/" style="--c: #A8E6CF; --rot: 1.1deg">
   <span class="m-tape m-tape-blue" aria-hidden="true"></span>
-  <span class="m-topic-emoji" aria-hidden="true">🐞</span>
-  <h3 class="m-topic-name">漏洞笔记</h3>
-  <p class="m-topic-desc">SQL 注入、SSTI、反序列化、栈溢出……把常见漏洞一个个讲明白</p>
-  <div class="m-topic-foot">
-    <span class="m-topic-label">常见漏洞</span>
-    <span class="m-topic-count">0 篇</span>
-  </div>
-</a>
-
-      
-      
-<a class="m-topic" href="/categories/" style="--c: #A8E6CF; --rot: -0.7deg">
-  <span class="m-tape m-tape-yellow" aria-hidden="true"></span>
   <span class="m-topic-emoji" aria-hidden="true">🧰</span>
   <h3 class="m-topic-name">工具安利</h3>
   <p class="m-topic-desc">安全工具、脚本、命令行小技巧，还有效率翻倍的软件</p>
@@ -213,8 +200,8 @@
 
       
       
-<a class="m-topic" href="/categories/" style="--c: #A9D6FF; --rot: 1.3deg">
-  <span class="m-tape m-tape-blue" aria-hidden="true"></span>
+<a class="m-topic" href="/categories/" style="--c: #A9D6FF; --rot: -0.7deg">
+  <span class="m-tape m-tape-yellow" aria-hidden="true"></span>
   <span class="m-topic-emoji" aria-hidden="true">🌐</span>
   <h3 class="m-topic-name">宝藏网站</h3>
   <p class="m-topic-desc">靶场、文档、在线工具、学习资源，收藏夹里最值钱的那一页</p>
@@ -226,8 +213,8 @@
 
       
       
-<a class="m-topic" href="/categories/" style="--c: #D9C7FF; --rot: -1deg">
-  <span class="m-tape m-tape-yellow" aria-hidden="true"></span>
+<a class="m-topic" href="/categories/" style="--c: #D9C7FF; --rot: 1.3deg">
+  <span class="m-tape m-tape-blue" aria-hidden="true"></span>
   <span class="m-topic-emoji" aria-hidden="true">🍬</span>
   <h3 class="m-topic-name">生活趣事</h3>
   <p class="m-topic-desc">日常见闻、校园碎片、路上捡到的好玩的事</p>
@@ -239,8 +226,8 @@
 
       
       
-<a class="m-topic" href="/categories/" style="--c: #FFC9D4; --rot: 0.8deg">
-  <span class="m-tape m-tape-blue" aria-hidden="true"></span>
+<a class="m-topic" href="/categories/" style="--c: #FFC9D4; --rot: -1deg">
+  <span class="m-tape m-tape-yellow" aria-hidden="true"></span>
   <span class="m-topic-emoji" aria-hidden="true">✏️</span>
   <h3 class="m-topic-name">随便写写</h3>
   <p class="m-topic-desc">想法、复盘、还没想明白但想先记下来的东西</p>
@@ -273,7 +260,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.12.19</span>
@@ -283,9 +270,9 @@
       <div class="m-note-foot">
         <span class="m-note-tags">
           
-          <span class="m-note-tag">#Web</span>
-          
           <span class="m-note-tag">#周报</span>
+          
+          <span class="m-note-tag">#Web</span>
           
           <span class="m-note-tag">#SSTI</span>
           
@@ -306,7 +293,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.22</span>
@@ -316,13 +303,13 @@
       <div class="m-note-foot">
         <span class="m-note-tags">
           
+          <span class="m-note-tag">#Web</span>
+          
           <span class="m-note-tag">#PHP</span>
           
           <span class="m-note-tag">#反序列化</span>
           
           <span class="m-note-tag">#POP链</span>
-          
-          <span class="m-note-tag">#Web</span>
           
         </span>
         <span class="m-note-time">约 19 分钟</span>
@@ -335,7 +322,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.20</span>
@@ -368,7 +355,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.20</span>
@@ -380,9 +367,9 @@
           
           <span class="m-note-tag">#Pwn</span>
           
-          <span class="m-note-tag">#ret2text</span>
-          
           <span class="m-note-tag">#ROP</span>
+          
+          <span class="m-note-tag">#ret2text</span>
           
           <span class="m-note-tag">#shellcode</span>
           
@@ -397,7 +384,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.20</span>
@@ -409,15 +396,15 @@
           
           <span class="m-note-tag">#Pwn</span>
           
-          <span class="m-note-tag">#ret2text</span>
-          
           <span class="m-note-tag">#格式化字符串</span>
-          
-          <span class="m-note-tag">#pwntools</span>
           
           <span class="m-note-tag">#ROP</span>
           
+          <span class="m-note-tag">#ret2text</span>
+          
           <span class="m-note-tag">#OOB</span>
+          
+          <span class="m-note-tag">#pwntools</span>
           
         </span>
         <span class="m-note-time">约 14 分钟</span>
@@ -430,7 +417,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.20</span>
@@ -442,15 +429,15 @@
           
           <span class="m-note-tag">#Pwn</span>
           
-          <span class="m-note-tag">#整数溢出</span>
-          
-          <span class="m-note-tag">#ret2shellcode</span>
+          <span class="m-note-tag">#格式化字符串</span>
           
           <span class="m-note-tag">#ret2text</span>
           
-          <span class="m-note-tag">#格式化字符串</span>
-          
           <span class="m-note-tag">#pwntools</span>
+          
+          <span class="m-note-tag">#整数溢出</span>
+          
+          <span class="m-note-tag">#ret2shellcode</span>
           
         </span>
         <span class="m-note-time">约 30 分钟</span>
@@ -463,7 +450,7 @@
       <div class="m-note-top">
         <span class="m-note-cats">
           
-          <span class="m-note-cat">📒 技术笔记</span>
+          <span class="m-note-cat">🐞 漏洞笔记</span>
           
         </span>
         <span class="m-note-date">2026.11.16</span>
@@ -473,13 +460,11 @@
       <div class="m-note-foot">
         <span class="m-note-tags">
           
-          <span class="m-note-tag">#Web</span>
-          
           <span class="m-note-tag">#周报</span>
           
           <span class="m-note-tag">#SQL注入</span>
           
-          <span class="m-note-tag">#CTF</span>
+          <span class="m-note-tag">#Web</span>
           
         </span>
         <span class="m-note-time">约 15 分钟</span>
