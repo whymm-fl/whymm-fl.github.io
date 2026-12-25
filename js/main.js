@@ -28,7 +28,7 @@
       var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
       root.setAttribute('data-theme', next);
       var meta = $('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', next === 'light' ? '#f6f8fb' : '#080b10');
+      if (meta) meta.setAttribute('content', next === 'light' ? '#f2ebdd' : '#14110e');
       try { localStorage.setItem('whymm-theme', next); } catch (e) {}
       syncGiscus();
     });
@@ -62,6 +62,8 @@
       bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(y / max, 1) : 0) + ')';
     }
     if (toTop) toTop.classList.toggle('is-show', y > 620);
+    var hdr = doc.getElementById('siteHeader');
+    if (hdr) hdr.classList.toggle('is-stuck', y > 80);
     ticking = false;
   }
 
@@ -69,6 +71,15 @@
     if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); }
   }, { passive: true });
   onScroll();
+
+  /* ---------- masthead date ---------- */
+  var topDate = doc.getElementById('topDate');
+  if (topDate) {
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var wk = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+    topDate.textContent = now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) + ' · 星期' + wk;
+  }
 
   if (toTop) {
     toTop.addEventListener('click', function () {

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080b10">
+  <meta name="theme-color" content="#f2ebdd">
   
   <title>归档 · whymm</title>
   <meta name="description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
@@ -26,7 +26,7 @@
   <meta name="twitter:title" content="归档 · whymm">
   <meta name="twitter:description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
   <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b10'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%2335e0a1' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2401f'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%23fff3ea' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/post.css">
   <script>
@@ -42,12 +42,21 @@
 <body class="is-other">
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="progress" id="progressBar" aria-hidden="true"></div>
-  <header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="/">
-      <span class="brand-mark" aria-hidden="true">W</span>
-      <span class="brand-name">whymm</span>
-      <span class="brand-caret" aria-hidden="true">_</span>
+  <header class="site-header" id="siteHeader">
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <span class="topbar-date" id="topDate">CTF WRITEUPS · SINCE 2026</span>
+      <span class="topbar-mid">攻防笔记 · Web / Pwn / Crypto / Reverse / Misc / Blockchain</span>
+      <a class="topbar-link" href="/atom.xml">RSS 订阅 ↗</a>
+    </div>
+  </div>
+  <div class="wrap masthead">
+    <a class="brand" href="/" aria-label="whymm 首页">
+      <span class="brand-seal" aria-hidden="true">W</span>
+      <span class="brand-text">
+        <span class="brand-name">whymm<span class="brand-dot">.</span></span>
+        <span class="brand-tag">攻防笔记 · CTF JOURNAL</span>
+      </span>
     </a>
 
     <nav class="nav" id="siteNav" aria-label="主导航">
@@ -86,7 +95,7 @@
   <main class="site-main">
 <div class="wrap page-wrap">
   <header class="page-head">
-    <div class="section-label">// ARCHIVE</div>
+    <div class="section-label">ARCHIVE</div>
     <h1 class="page-title">归档</h1>
     <p class="page-desc">共 <b>7</b> 篇 · 按时间倒序排列</p>
   </header>
@@ -102,7 +111,7 @@
         <a class="archive-title" href="/2026/12/19/ssti-jinja2/">SSTI 注入（Python 的 Jinja2 类）</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Web/" style="--c: #ff7a45">Web</a>
+          <a class="chip chip-mini" href="/categories/Web/" style="--c: #c2401f">Web</a>
           
         </span>
       </li>
@@ -112,7 +121,7 @@
         <a class="archive-title" href="/2026/11/22/php-unserialize-pop/">PHP 序列化与反序列化（POP 链）</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Web/" style="--c: #ff7a45">Web</a>
+          <a class="chip chip-mini" href="/categories/Web/" style="--c: #c2401f">Web</a>
           
         </span>
       </li>
@@ -122,7 +131,7 @@
         <a class="archive-title" href="/2026/11/20/pwn-tiny-xor/">pwn--tiny--XOR解码</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
           
         </span>
       </li>
@@ -132,7 +141,7 @@
         <a class="archive-title" href="/2026/11/20/pwn-rop-ret2text/">pwn--rop+ret2text</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
           
         </span>
       </li>
@@ -142,7 +151,7 @@
         <a class="archive-title" href="/2026/11/20/pwn-fmtstr/">pwn--格式化字符串泄露</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
           
         </span>
       </li>
@@ -152,7 +161,7 @@
         <a class="archive-title" href="/2026/11/20/pwn-int-overflow/">pwn1--整数溢出</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+          <a class="chip chip-mini" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
           
         </span>
       </li>
@@ -162,7 +171,7 @@
         <a class="archive-title" href="/2026/11/16/2026-week1-report/">2026 级第一周周报：SQL 注入与几种 CTF 题型</a>
         <span class="archive-cats">
           
-          <a class="chip chip-mini" href="/categories/Web/" style="--c: #ff7a45">Web</a>
+          <a class="chip chip-mini" href="/categories/Web/" style="--c: #c2401f">Web</a>
           
         </span>
       </li>
@@ -199,12 +208,13 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-about">
-        <div class="footer-brand">whymm<span class="caret">_</span></div>
+        <div class="footer-brand">whymm<span class="caret">.</span></div>
         <p class="footer-motto">Stay curious, keep pwning.</p>
+        <p class="footer-colophon">铅字、代码与 flag。把每一道做过的题、每一个踩过的坑，印在这里。</p>
       </div>
       <div class="footer-nav">
         <div class="footer-nav-col">
-          <div class="footer-label">// 导航</div>
+          <div class="footer-label">导航 · Index</div>
           
           <a href="/">首页</a>
           
@@ -218,7 +228,7 @@
           
         </div>
         <div class="footer-nav-col">
-          <div class="footer-label">// 联系</div>
+          <div class="footer-label">联系 · Elsewhere</div>
           
           <a href="https://github.com/whymm-fl" target="_blank" rel="noopener">GitHub</a>
           
@@ -231,13 +241,13 @@
     
     <div class="footer-bottom">
       <span>© 2026 whymm</span>
-      <span class="dot-sep">·</span>
+      <span class="dot-sep">/</span>
       <span>Powered by <a href="https://hexo.io" target="_blank" rel="noopener">Hexo</a></span>
-      <span class="dot-sep">·</span>
-      <span>Theme <b>whymm</b></span>
+      <span class="dot-sep">/</span>
+      <span>Theme <b>Folio</b> for whymm</span>
       
-      <span class="footer-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
-      <span class="footer-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
+      <span class="footer-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
+      <span class="footer-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
       
     </div>
   </div>

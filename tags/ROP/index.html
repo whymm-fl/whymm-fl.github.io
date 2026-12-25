@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080b10">
+  <meta name="theme-color" content="#f2ebdd">
   
   <title>whymm</title>
   <meta name="description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
@@ -26,7 +26,7 @@
   <meta name="twitter:title" content="whymm">
   <meta name="twitter:description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
   <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080b10'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%2335e0a1' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2401f'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%23fff3ea' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/post.css">
   <script>
@@ -42,12 +42,21 @@
 <body class="is-other">
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="progress" id="progressBar" aria-hidden="true"></div>
-  <header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="/">
-      <span class="brand-mark" aria-hidden="true">W</span>
-      <span class="brand-name">whymm</span>
-      <span class="brand-caret" aria-hidden="true">_</span>
+  <header class="site-header" id="siteHeader">
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <span class="topbar-date" id="topDate">CTF WRITEUPS · SINCE 2026</span>
+      <span class="topbar-mid">攻防笔记 · Web / Pwn / Crypto / Reverse / Misc / Blockchain</span>
+      <a class="topbar-link" href="/atom.xml">RSS 订阅 ↗</a>
+    </div>
+  </div>
+  <div class="wrap masthead">
+    <a class="brand" href="/" aria-label="whymm 首页">
+      <span class="brand-seal" aria-hidden="true">W</span>
+      <span class="brand-text">
+        <span class="brand-name">whymm<span class="brand-dot">.</span></span>
+        <span class="brand-tag">攻防笔记 · CTF JOURNAL</span>
+      </span>
     </a>
 
     <nav class="nav" id="siteNav" aria-label="主导航">
@@ -85,7 +94,7 @@
 
   <main class="site-main"><div class="wrap page-wrap">
   <header class="page-head">
-    <div class="section-label">// TAG</div>
+    <div class="section-label">TAG</div>
     <h1 class="page-title">#ROP</h1>
     <p class="page-desc">共 <b>1</b> 篇文章</p>
   </header>
@@ -95,66 +104,64 @@
   
   <li class="post-item">
     <div class="post-item-date">
-      <b>11-20</b>
-      <span>2026</span>
+      <b>20</b>
+      <span>2026.11</span>
     </div>
     <div class="post-item-main">
+      <div class="post-item-kicker">
+        
+        <a class="post-cat" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
+        
+        <span class="post-read">6 min read</span>
+      </div>
       <h3 class="post-item-title"><a href="/2026/11/20/pwn-rop-ret2text/">pwn--rop+ret2text</a></h3>
       <p class="post-item-excerpt">依旧是上周卡我7，8个小时的题目 首先我们要调用 read 函数将 /bin/sh 写入 .bss 段，而且还只能写24字节 错误示例： 将 /bin/sh 写入 .bss 后不知道该如何控制返回地址 导致无法回到 take_massage 再次读取 出题人提…</p>
       <div class="post-item-meta">
         
-        <a class="chip chip-cat" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+        <a class="tag-link" href="/tags/Pwn/">#Pwn</a>
         
+        <a class="tag-link" href="/tags/ret2text/">#ret2text</a>
         
-        <a class="chip" href="/tags/Pwn/">#Pwn</a>
+        <a class="tag-link" href="/tags/ROP/">#ROP</a>
         
-        <a class="chip" href="/tags/ROP/">#ROP</a>
+        <a class="tag-link" href="/tags/shellcode/">#shellcode</a>
         
-        <a class="chip" href="/tags/ret2text/">#ret2text</a>
-        
-        <a class="chip" href="/tags/shellcode/">#shellcode</a>
-        
-        <span class="meta-dot">·</span>
-        <span class="meta-text">6 min</span>
       </div>
     </div>
-    <div class="post-item-arrow" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </div>
+    <div class="post-item-go" aria-hidden="true">→</div>
   </li>
   
   <li class="post-item">
     <div class="post-item-date">
-      <b>11-20</b>
-      <span>2026</span>
+      <b>20</b>
+      <span>2026.11</span>
     </div>
     <div class="post-item-main">
+      <div class="post-item-kicker">
+        
+        <a class="post-cat" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
+        
+        <span class="post-read">14 min read</span>
+      </div>
       <h3 class="post-item-title"><a href="/2026/11/20/pwn-fmtstr/">pwn--格式化字符串泄露</a></h3>
       <p class="post-item-excerpt">拖进ida分析 从图中可以看到input的起始位置是rsp+0x10， flag被拷在v2数组的v2[7]到v2[14]中 而v2的起始位置是rsp+0x118 又QWORD（Quad Word，四字）：64 位，8 字节。（四倍的 WORD，也就是 x86_…</p>
       <div class="post-item-meta">
         
-        <a class="chip chip-cat" href="/categories/Pwn/" style="--c: #ff5c7a">Pwn</a>
+        <a class="tag-link" href="/tags/Pwn/">#Pwn</a>
         
+        <a class="tag-link" href="/tags/ret2text/">#ret2text</a>
         
-        <a class="chip" href="/tags/Pwn/">#Pwn</a>
+        <a class="tag-link" href="/tags/%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/">#格式化字符串</a>
         
-        <a class="chip" href="/tags/%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/">#格式化字符串</a>
+        <a class="tag-link" href="/tags/pwntools/">#pwntools</a>
         
-        <a class="chip" href="/tags/ROP/">#ROP</a>
+        <a class="tag-link" href="/tags/ROP/">#ROP</a>
         
-        <a class="chip" href="/tags/ret2text/">#ret2text</a>
+        <a class="tag-link" href="/tags/OOB/">#OOB</a>
         
-        <a class="chip" href="/tags/OOB/">#OOB</a>
-        
-        <a class="chip" href="/tags/pwntools/">#pwntools</a>
-        
-        <span class="meta-dot">·</span>
-        <span class="meta-text">14 min</span>
       </div>
     </div>
-    <div class="post-item-arrow" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </div>
+    <div class="post-item-go" aria-hidden="true">→</div>
   </li>
   
 </ul>
@@ -187,12 +194,13 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-about">
-        <div class="footer-brand">whymm<span class="caret">_</span></div>
+        <div class="footer-brand">whymm<span class="caret">.</span></div>
         <p class="footer-motto">Stay curious, keep pwning.</p>
+        <p class="footer-colophon">铅字、代码与 flag。把每一道做过的题、每一个踩过的坑，印在这里。</p>
       </div>
       <div class="footer-nav">
         <div class="footer-nav-col">
-          <div class="footer-label">// 导航</div>
+          <div class="footer-label">导航 · Index</div>
           
           <a href="/">首页</a>
           
@@ -206,7 +214,7 @@
           
         </div>
         <div class="footer-nav-col">
-          <div class="footer-label">// 联系</div>
+          <div class="footer-label">联系 · Elsewhere</div>
           
           <a href="https://github.com/whymm-fl" target="_blank" rel="noopener">GitHub</a>
           
@@ -219,13 +227,13 @@
     
     <div class="footer-bottom">
       <span>© 2026 whymm</span>
-      <span class="dot-sep">·</span>
+      <span class="dot-sep">/</span>
       <span>Powered by <a href="https://hexo.io" target="_blank" rel="noopener">Hexo</a></span>
-      <span class="dot-sep">·</span>
-      <span>Theme <b>whymm</b></span>
+      <span class="dot-sep">/</span>
+      <span>Theme <b>Folio</b> for whymm</span>
       
-      <span class="footer-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
-      <span class="footer-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
+      <span class="footer-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
+      <span class="footer-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
       
     </div>
   </div>
