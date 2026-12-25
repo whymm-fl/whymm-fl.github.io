@@ -1038,3 +1038,92 @@ body { -webkit-font-smoothing: antialiased; }
   .later-topic-card { aspect-ratio: 16 / 9.2; }
   .later-sec-more { padding: 6px 13px; font-size: .8rem; }
 }
+
+/* ==========================================================================
+   每日一言（首页副标题下方，每次刷新随机一条）
+   ========================================================================== */
+#site-info .later-daily-quote {
+  display: flex;
+  width: -moz-fit-content;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 11px;
+  row-gap: 4px;
+  max-width: min(880px, calc(100vw - 48px));
+  margin: 22px auto 0;
+  padding: 9px 24px 9px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .68) 0%, rgba(255, 255, 255, .46) 100%);
+  border: 1px solid rgba(255, 255, 255, .78);
+  box-shadow: 0 14px 36px rgba(35, 22, 82, .20), inset 0 1px 0 rgba(255, 255, 255, .65);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  font-family: "KaiTi", "STKaiti", "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif;
+  color: #3a3168;
+  line-height: 1.65;
+  text-align: left;
+  text-shadow: none;
+  animation: later-quote-in .85s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: .75s;
+  transition: background .3s ease, box-shadow .3s ease, transform .3s ease;
+}
+#site-info .later-daily-quote:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .58) 100%);
+  box-shadow: 0 18px 44px rgba(35, 22, 82, .26), inset 0 1px 0 rgba(255, 255, 255, .8);
+  transform: translateY(-1px);
+}
+.later-quote-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b9cff 0%, #b89cff 52%, #ff9fbb 100%);
+  color: #fff;
+  font-family: var(--global-font, "Microsoft YaHei", sans-serif);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(124, 140, 248, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.later-quote-body { display: inline; }
+.later-quote-text {
+  font-size: clamp(1rem, 1.42vw, 1.16rem);
+  font-weight: 600;
+  color: #342a63;
+  letter-spacing: .02em;
+}
+.later-quote-author {
+  margin-left: .55em;
+  font-size: .86rem;
+  font-weight: 500;
+  color: #6d62a0;
+  white-space: nowrap;
+}
+@keyframes later-quote-in {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media screen and (max-width: 768px) {
+  #site-info .later-daily-quote {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    row-gap: 6px;
+    margin-top: 18px;
+    padding: 11px 16px 12px 12px;
+    border-radius: 20px;
+    max-width: calc(100vw - 36px);
+  }
+  .later-quote-text { font-size: .98rem; line-height: 1.62; }
+  .later-quote-author { font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-info .later-daily-quote { animation: none !important; transition: none !important; }
+}

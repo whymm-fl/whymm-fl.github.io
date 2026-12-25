@@ -322,9 +322,78 @@
     });
   }
 
+  /* ---------------------------------------------------------------------
+     4) 每日一言：首页副标题下方随机展示一条名言 / 诗词
+     --------------------------------------------------------------------- */
+  function initDailyQuote() {
+    var info = document.getElementById('site-info');
+    var subtitle = document.getElementById('site-subtitle');
+    if (!info || !subtitle) return;
+    if (document.getElementById('later-quote')) return;
+
+    var dataEl = document.getElementById('later-quote-data');
+    if (!dataEl) return;
+    var list;
+    try {
+      list = JSON.parse(dataEl.textContent || '[]');
+    } catch (err) {
+      return;
+    }
+    if (!Array.isArray(list) || !list.length) return;
+
+    // 刷新时不重复上一条（同一浏览器会话内记住上一次的索引）
+    var last = -1;
+    try {
+      last = parseInt(window.localStorage.getItem('later-quote-last'), 10);
+    } catch (err) { /* 隐私模式下无法读取存储时退化为纯随机 */ }
+    if (isNaN(last) || last < 0 || last >= list.length) last = -1;
+
+    var idx = Math.floor(Math.random() * (list.length - (last >= 0 ? 1 : 0)));
+    if (last >= 0 && idx >= last) idx += 1;
+
+    var item = list[idx] || {};
+    if (!item.text) return;
+    try {
+      window.localStorage.setItem('later-quote-last', String(idx));
+    } catch (err) { /* ignore */ }
+
+    var box = document.createElement('div');
+    box.className = 'later-daily-quote';
+    box.id = 'later-quote';
+    box.setAttribute('role', 'note');
+    box.setAttribute('aria-label', '每日一言');
+    box.title = item.text + (item.author ? ' —— ' + item.author : '');
+
+    var tag = document.createElement('span');
+    tag.className = 'later-quote-tag';
+    tag.textContent = '✦ 每日一言';
+
+    var body = document.createElement('span');
+    body.className = 'later-quote-body';
+
+    var text = document.createElement('span');
+    text.className = 'later-quote-text';
+    text.textContent = '“' + item.text + '”';
+    body.appendChild(text);
+
+    if (item.author) {
+      var author = document.createElement('span');
+      author.className = 'later-quote-author';
+      author.textContent = '— ' + item.author;
+      body.appendChild(author);
+    }
+
+    box.appendChild(tag);
+    box.appendChild(body);
+
+    // 放在「后来，故事都写在这里。」正下方
+    subtitle.insertAdjacentElement('afterend', box);
+  }
+
   function initAll() {
     initCarousel();
     initSakura();
+    initDailyQuote();
     // Live2D 运行时稍后加载，避免阻塞首屏
     if (window.innerWidth >= 900 && sessionStorage.getItem('later-mascot-hidden') !== '1') {
       loadScript('/live2d/L2Dwidget.min.js')
