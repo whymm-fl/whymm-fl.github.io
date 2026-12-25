@@ -10,7 +10,7 @@
   /* ---------- theme toggle ---------- */
   var themeBtn = $('#themeBtn');
   var giscusTries = 0;
-  function giscusTheme() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  function giscusTheme() { return 'light'; }
   function syncGiscus() {
     var frame = $('iframe.giscus-frame');
     if (!frame || !frame.contentWindow) {

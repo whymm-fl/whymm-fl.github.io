@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2ebdd">
+  <meta name="theme-color" content="#FFF9EF">
   
   <title>pwn--格式化字符串泄露 · whymm</title>
-  <meta name="description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
+  <meta name="description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="author" content="whymm">
-  <meta name="keywords" content="Pwn,ret2text,格式化字符串,pwntools,ROP,OOB,Pwn">
+  <meta name="keywords" content="Pwn,ret2text,格式化字符串,pwntools,ROP,OOB,技术笔记">
   <link rel="canonical" href="https://whymm.com.cn/2026/11/20/pwn-fmtstr/">
   <link rel="alternate" type="application/atom+xml" title="pwn--格式化字符串泄露 · whymm" href="/atom.xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="pwn--格式化字符串泄露 · whymm">
-  <meta property="og:description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
+  <meta property="og:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
   <meta property="og:site_name" content="whymm">
   <meta property="og:url" content="https://whymm.com.cn/2026/11/20/pwn-fmtstr/">
   <meta property="og:locale" content="zh_CN">
@@ -23,20 +23,20 @@
   <meta property="og:image:alt" content="pwn--格式化字符串泄露 · whymm">
   
   <meta property="article:published_time" content="2026-11-20T13:00:00.000Z">
-  <meta property="article:modified_time" content="2026-11-22T09:22:24.728Z">
+  <meta property="article:modified_time" content="2026-12-25T04:41:30.220Z">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="pwn--格式化字符串泄露 · whymm">
-  <meta name="twitter:description" content="关于 Web、Pwn、Crypto、Reverse、Misc 与区块链的 CTF 解题复盘、工具链和安全研究笔记。">
+  <meta name="twitter:description" content="whymm 的小本本：记录 CTF 常见漏洞、好用的工具与网站，也收藏生活里有趣的事。">
   <meta name="twitter:image" content="https://whymm.com.cn/img/og.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2401f'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%23fff3ea' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFE08A'/%3E%3Cpath d='M8 21l4.2-11 3.8 8.2 3.8-8.2L24 21' stroke='%234A3B33' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/post.css">
+<link rel="stylesheet" href="/css/mochi.css">
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('whymm-theme');
-        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-theme', 'light');
       } catch (e) {}
     })();
   </script>
@@ -46,19 +46,30 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="progress" id="progressBar" aria-hidden="true"></div>
   <header class="site-header" id="siteHeader">
-  <div class="topbar">
-    <div class="wrap topbar-inner">
-      <span class="topbar-date" id="topDate">CTF WRITEUPS · SINCE 2026</span>
-      <span class="topbar-mid">攻防笔记 · Web / Pwn / Crypto / Reverse / Misc / Blockchain</span>
-      <a class="topbar-link" href="/atom.xml">RSS 订阅 ↗</a>
-    </div>
-  </div>
   <div class="wrap masthead">
     <a class="brand" href="/" aria-label="whymm 首页">
-      <span class="brand-seal" aria-hidden="true">W</span>
+      <span class="brand-seal"><svg class="cat-svg" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M20 52 L25 12 Q26 8 30 11 L56 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M100 52 L95 12 Q94 8 90 11 L64 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M29 40 L31 22 L46 31 Z" fill="#FFB3A7"/>
+  <path d="M91 40 L89 22 L74 31 Z" fill="#FFB3A7"/>
+  <ellipse cx="60" cy="64" rx="43" ry="37" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5"/>
+  <path d="M33 72 q-12 1 -17 -4 M34 80 q-12 3 -18 0 M87 72 q12 1 17 -4 M86 80 q12 3 18 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <ellipse cx="36" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
+  <ellipse cx="84" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
+  <g class="cat-eyes" style="transform-origin:60px 64px">
+    <circle cx="44" cy="62" r="6" fill="#4A3B33"/>
+    <circle cx="76" cy="62" r="6" fill="#4A3B33"/>
+    <circle cx="46.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
+    <circle cx="78.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
+  </g>
+  <path d="M56.5 68.5 h7 l-3.5 4.2 z" fill="#FF7A6B" stroke="#4A3B33" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M52 75 q4 5.5 8 0 q4 5.5 8 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
       <span class="brand-text">
         <span class="brand-name">whymm<span class="brand-dot">.</span></span>
-        <span class="brand-tag">攻防笔记 · CTF JOURNAL</span>
+        <span class="brand-tag">whymm 的小本本</span>
       </span>
     </a>
 
@@ -66,9 +77,9 @@
       
       <a class="nav-link" href="/">首页</a>
       
-      <a class="nav-link" href="/archives/">归档</a>
+      <a class="nav-link" href="/archives/">文章</a>
       
-      <a class="nav-link" href="/categories/">分类</a>
+      <a class="nav-link" href="/categories/">话题</a>
       
       <a class="nav-link" href="/tags/">标签</a>
       
@@ -78,18 +89,12 @@
 
     <div class="header-actions">
       
-      <button class="icon-btn" id="searchBtn" type="button" aria-label="搜索（Ctrl+K）">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      </button>
-      
-      
-      <button class="icon-btn theme-toggle" id="themeBtn" type="button" aria-label="切换明暗主题">
-        <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <button class="icon-btn" id="searchBtn" type="button" aria-label="搜索">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       </button>
       
       <button class="icon-btn nav-btn" id="navBtn" type="button" aria-label="打开菜单" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </div>
   </div>
@@ -103,7 +108,7 @@
         <a href="/">~</a>
         <span>/</span>
         
-        <a href="/categories/Pwn/">Pwn</a>
+        <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/">技术笔记</a>
         <span>/</span>
         
         <span class="breadcrumb-current">pwn--格式化字符串泄露</span>
@@ -133,7 +138,7 @@
         </span>
         
         
-        <a class="chip chip-cat" href="/categories/Pwn/" style="--c: #a62b52">Pwn</a>
+        <a class="chip chip-cat" href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" style="--c: #FFE08A">技术笔记</a>
         
       </div>
     </header>
@@ -375,43 +380,62 @@
     <div class="quote-card" id="quoteCard">
       <div class="quote-mark" aria-hidden="true">&ldquo;</div>
       
-      <p class="quote-text" id="quoteText">Talk is cheap. Show me the code.</p>
-      <p class="quote-author" id="quoteAuthor">&mdash; Linus Torvalds</p>
+      <p class="quote-text" id="quoteText">It always seems impossible until it&#39;s done.</p>
+      <p class="quote-author" id="quoteAuthor">&mdash; Nelson Mandela</p>
       
-      
-      <p class="quote-tip"><span class="quote-tip-label">// 小知识</span><span id="quoteTip">拿到 RSA 密文先看长度：e、n 大小不对劲往往就是攻击点。</span></p>
       
     </div>
   </div>
 </section>
-<script type="application/json" id="quoteData">{"quotes":[{"text":"Talk is cheap. Show me the code.","author":"Linus Torvalds"},{"text":"Simplicity is prerequisite for reliability.","author":"Edsger W. Dijkstra"},{"text":"Premature optimization is the root of all evil.","author":"Donald Knuth"},{"text":"Programs must be written for people to read, and only incidentally for machines to execute.","author":"Harold Abelson"},{"text":"Security is a process, not a product.","author":"Bruce Schneier"},{"text":"Debugging is twice as hard as writing the code in the first place.","author":"Brian W. Kernighan"},{"text":"Any sufficiently advanced technology is indistinguishable from magic.","author":"Arthur C. Clarke"},{"text":"Make it work, make it right, make it fast.","author":"Kent Beck"},{"text":"纸上得来终觉浅，绝知此事要躬行。","author":"陆游"},{"text":"Stay hungry, stay foolish.","author":"Steve Jobs"},{"text":"落日心犹壮，秋风病欲苏。","author":"杜甫"},{"text":"为天地立心，为生民立命，为往圣继绝学，为万世开太平。","author":"张载"},{"text":"应是天仙狂醉，乱把白云揉碎。","author":"李白"}],"tips":["\u003ccode\u003ecurl -s -o /dev/null -w \"%{http_code}\" \u0026lt;url\u0026gt;\u003c/code\u003e 只看状态码，批量探活很省事。","\u003ccode\u003epython3 -m http.server 8000\u003c/code\u003e 一句话起个文件服务，传 payload 最方便。","\u003ccode\u003estrings -n 8 ./chall | less\u003c/code\u003e 先抓二进制里的可见字符串，比手动翻快得多。","\u003ccode\u003ebinwalk -e firmware.bin\u003c/code\u003e 解固件，\u003ccode\u003eexiftool pic.jpg\u003c/code\u003e 看图片元数据。","\u003ccode\u003etcpdump -i any -w out.pcap port 80\u003c/code\u003e 抓包，Wireshark 里按 \u003ccode\u003ehttp.request\u003c/code\u003e 过滤。","登录框先试 \u003ccode\u003e' or 1=1-- -\u003c/code\u003e、\u003ccode\u003eadmin' -- -\u003c/code\u003e，能进就是字符型注入。","\u003ccode\u003egit log -p --all\u003c/code\u003e 能在 \u003ccode\u003e.git\u003c/code\u003e 泄露的题目里翻出被删掉的 flag。","\u003ccode\u003enc -lvnp 4444\u003c/code\u003e 起监听前，先确认目标能不能出网。","拿到 RSA 密文先看长度：e、n 大小不对劲往往就是攻击点。","\u003ccode\u003egrep -rn \"flag{\" .\u003c/code\u003e 是赛后复盘找遗漏的最快方式。"]}</script>
+<script type="application/json" id="quoteData">{"quotes":[{"text":"Talk is cheap. Show me the code.","author":"Linus Torvalds"},{"text":"Simplicity is prerequisite for reliability.","author":"Edsger W. Dijkstra"},{"text":"Premature optimization is the root of all evil.","author":"Donald Knuth"},{"text":"Programs must be written for people to read, and only incidentally for machines to execute.","author":"Harold Abelson"},{"text":"Security is a process, not a product.","author":"Bruce Schneier"},{"text":"Any sufficiently advanced technology is indistinguishable from magic.","author":"Arthur C. Clarke"},{"text":"Make it work, make it right, make it fast.","author":"Kent Beck"},{"text":"Stay hungry, stay foolish.","author":"Steve Jobs"},{"text":"The important thing is not to stop questioning.","author":"Albert Einstein"},{"text":"What I cannot create, I do not understand.","author":"Richard Feynman"},{"text":"The best way to predict the future is to invent it.","author":"Alan Kay"},{"text":"We are all in the gutter, but some of us are looking at the stars.","author":"Oscar Wilde"},{"text":"Knowing yourself is the beginning of all wisdom.","author":"Aristotle"},{"text":"I know that I know nothing.","author":"Socrates"},{"text":"Knowledge is power.","author":"Francis Bacon"},{"text":"Genius is one percent inspiration and ninety-nine percent perspiration.","author":"Thomas Edison"},{"text":"It always seems impossible until it's done.","author":"Nelson Mandela"},{"text":"Not all those who wander are lost.","author":"J.R.R. Tolkien"},{"text":"Well done is better than well said.","author":"Benjamin Franklin"},{"text":"Where there is a will, there is a way.","author":"英语谚语"},{"text":"千里之行，始于足下。","author":"老子《道德经》"},{"text":"天行健，君子以自强不息。","author":"《周易》"},{"text":"凡是过往，皆为序章。","author":"莎士比亚《暴风雨》"},{"text":"书籍是人类进步的阶梯。","author":"高尔基"},{"text":"长风破浪会有时，直挂云帆济沧海。","author":"李白《行路难》"},{"text":"天生我材必有用，千金散尽还复来。","author":"李白《将进酒》"},{"text":"会当凌绝顶，一览众山小。","author":"杜甫《望岳》"},{"text":"山重水复疑无路，柳暗花明又一村。","author":"陆游《游山西村》"},{"text":"纸上得来终觉浅，绝知此事要躬行。","author":"陆游《冬夜读书示子聿》"},{"text":"欲穷千里目，更上一层楼。","author":"王之涣《登鹳雀楼》"},{"text":"海内存知己，天涯若比邻。","author":"王勃《送杜少府之任蜀州》"},{"text":"但愿人长久，千里共婵娟。","author":"苏轼《水调歌头》"},{"text":"不识庐山真面目，只缘身在此山中。","author":"苏轼《题西林壁》"},{"text":"问渠那得清如许？为有源头活水来。","author":"朱熹《观书有感》"},{"text":"等闲识得东风面，万紫千红总是春。","author":"朱熹《春日》"},{"text":"竹外桃花三两枝，春江水暖鸭先知。","author":"苏轼《惠崇春江晚景》"},{"text":"小荷才露尖尖角，早有蜻蜓立上头。","author":"杨万里《小池》"},{"text":"采菊东篱下，悠然见南山。","author":"陶渊明《饮酒·其五》"},{"text":"沉舟侧畔千帆过，病树前头万木春。","author":"刘禹锡《酬乐天扬州初逢席上见赠》"},{"text":"落红不是无情物，化作春泥更护花。","author":"龚自珍《己亥杂诗》"},{"text":"路漫漫其修远兮，吾将上下而求索。","author":"屈原《离骚》"},{"text":"黑夜给了我黑色的眼睛，我却用它寻找光明。","author":"顾城《一代人》"},{"text":"轻轻的我走了，正如我轻轻的来。","author":"徐志摩《再别康桥》"},{"text":"你站在桥上看风景，看风景的人在楼上看你。","author":"卞之琳《断章》"},{"text":"面朝大海，春暖花开。","author":"海子《面朝大海，春暖花开》"},{"text":"假如生活欺骗了你，不要悲伤，不要心急！","author":"普希金《假如生活欺骗了你》"},{"text":"冬天来了，春天还会远吗？","author":"雪莱《西风颂》"},{"text":"生如夏花之绚烂，死如秋叶之静美。","author":"泰戈尔《飞鸟集》"},{"text":"To see a World in a Grain of Sand, And a Heaven in a Wild Flower.","author":"William Blake《天真的预言》"},{"text":"The woods are lovely, dark and deep, But I have promises to keep, And miles to go before I sleep.","author":"Robert Frost《雪夜林边小驻》"}],"tips":[]}</script>
 
 
-  <footer class="site-footer">
+  <footer class="site-footer m-footer">
   <div class="wrap">
-    <div class="footer-grid">
-      <div class="footer-about">
-        <div class="footer-brand">whymm<span class="caret">.</span></div>
-        <p class="footer-motto">Stay curious, keep pwning.</p>
-        <p class="footer-colophon">铅字、代码与 flag。把每一道做过的题、每一个踩过的坑，印在这里。</p>
+    <div class="m-foot-grid">
+      <div class="m-foot-about">
+        <div class="m-foot-brand">
+          <span class="brand-seal m-foot-seal"><svg class="cat-svg" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M20 52 L25 12 Q26 8 30 11 L56 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M100 52 L95 12 Q94 8 90 11 L64 28 Z" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M29 40 L31 22 L46 31 Z" fill="#FFB3A7"/>
+  <path d="M91 40 L89 22 L74 31 Z" fill="#FFB3A7"/>
+  <ellipse cx="60" cy="64" rx="43" ry="37" fill="#FFE08A" stroke="#4A3B33" stroke-width="4.5"/>
+  <path d="M33 72 q-12 1 -17 -4 M34 80 q-12 3 -18 0 M87 72 q12 1 17 -4 M86 80 q12 3 18 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <ellipse cx="36" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
+  <ellipse cx="84" cy="76" rx="7.5" ry="4.5" fill="#FF9E9E" opacity=".8"/>
+  <g class="cat-eyes" style="transform-origin:60px 64px">
+    <circle cx="44" cy="62" r="6" fill="#4A3B33"/>
+    <circle cx="76" cy="62" r="6" fill="#4A3B33"/>
+    <circle cx="46.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
+    <circle cx="78.2" cy="59.8" r="2.1" fill="#FFFDF6"/>
+  </g>
+  <path d="M56.5 68.5 h7 l-3.5 4.2 z" fill="#FF7A6B" stroke="#4A3B33" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M52 75 q4 5.5 8 0 q4 5.5 8 0" fill="none" stroke="#4A3B33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</span>
+          <span class="m-foot-name">whymm<span class="brand-dot">.</span></span>
+        </div>
+        <p class="m-foot-motto">今天也要元气满满地记笔记。</p>
+        <p class="m-foot-note">用键盘和好奇心，把学到的东西、好用的工具和好玩的事，都存进这个小本本里。</p>
       </div>
-      <div class="footer-nav">
-        <div class="footer-nav-col">
-          <div class="footer-label">导航 · Index</div>
+      <div class="m-foot-cols">
+        <div class="m-foot-col">
+          <div class="m-foot-label">逛逛</div>
           
           <a href="/">首页</a>
           
-          <a href="/archives/">归档</a>
+          <a href="/archives/">文章</a>
           
-          <a href="/categories/">分类</a>
+          <a href="/categories/">话题</a>
           
           <a href="/tags/">标签</a>
           
           <a href="/about/">关于</a>
           
         </div>
-        <div class="footer-nav-col">
-          <div class="footer-label">联系 · Elsewhere</div>
+        <div class="m-foot-col">
+          <div class="m-foot-label">找到我</div>
           
           <a href="https://github.com/whymm-fl" target="_blank" rel="noopener">GitHub</a>
           
@@ -422,15 +446,15 @@
       </div>
     </div>
     
-    <div class="footer-bottom">
+    <div class="m-foot-bottom">
       <span>© 2026 whymm</span>
-      <span class="dot-sep">/</span>
+      <span class="dot-sep">·</span>
       <span>Powered by <a href="https://hexo.io" target="_blank" rel="noopener">Hexo</a></span>
-      <span class="dot-sep">/</span>
-      <span>Theme <b>Folio</b> for whymm</span>
+      <span class="dot-sep">·</span>
+      <span>Theme <b>Mochi</b> 🐾</span>
       
-      <span class="footer-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
-      <span class="footer-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">/</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
+      <span class="m-foot-stats" id="busuanzi_container_site_pv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_pv">0</span> 次访问</span>
+      <span class="m-foot-stats" id="busuanzi_container_site_uv" style="display:none"><span class="dot-sep">·</span><span id="busuanzi_value_site_uv">0</span> 位访客</span>
       
     </div>
   </div>
